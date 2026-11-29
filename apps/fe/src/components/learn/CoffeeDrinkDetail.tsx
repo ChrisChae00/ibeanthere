@@ -2,9 +2,11 @@ import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import type { CoffeeCategory, CoffeeDrink, Locale } from '@/data/coffee/types';
+import { brewingRecipes } from '@/data/coffee/recipes';
 import MapPrompt from './MapPrompt';
 import RevealSection from './RevealSection';
 import BrewingIntro from './BrewingIntro';
+import BrewingSteps from './BrewingSteps';
 import { getGuidePhoto, GuidePhoto, GuidePhotoCredit } from './GuidePhoto';
 import { DrinkList, SourceNote, TEXT_LINK, formatDay } from './GuideParts';
 import sourceStyles from './ParagraphSources.module.css';
@@ -32,6 +34,7 @@ export default async function CoffeeDrinkDetail({
   const sourceLabel = (count: number) => (count > 1 ? t('sources') : t('source'));
   const isBrewing = category.id === 'brewing';
   const Intro = isBrewing ? BrewingIntro : PlainIntro;
+  const recipe = brewingRecipes[drink.slug];
   let photoCount = 0;
 
   return (
@@ -106,6 +109,12 @@ export default async function CoffeeDrinkDetail({
           })}
         </section>
       ))}
+
+      {recipe && (
+        <RevealSection className="mt-14">
+          <BrewingSteps key={drink.slug} slug={drink.slug} locale={loc} recipe={recipe} />
+        </RevealSection>
+      )}
 
       {related.length > 0 && (
         <section aria-labelledby="read-next" className="mt-16">
