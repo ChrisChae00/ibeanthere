@@ -26,13 +26,13 @@ export function SourceNote({
 }: {
   ids?: SourceId[];
   /** Already chosen for the count: "Source" or "Sources". */
-  label: string;
+  label?: string;
   className?: string;
 }) {
   if (!ids?.length) return null;
   return (
     <p className={`${className} text-xs leading-relaxed text-ink-secondary`}>
-      <span className="font-semibold">{label}:</span>{' '}
+      {label && <><span className="font-semibold">{label}:</span>{' '}</>}
       {ids.map((id, i) => {
         const source = getSource(id);
         return (

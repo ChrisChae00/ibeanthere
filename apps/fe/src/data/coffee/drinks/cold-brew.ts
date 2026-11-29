@@ -54,6 +54,16 @@ const coldBrew: CoffeeDrink = {
             },
           ],
         },
+        {
+          id: 'two-acidity-measures',
+          heading: 'Two ways to measure acidity',
+          body: [
+            {
+              text: 'A 2018 study found similar pH readings for hot and cold brews made from the same coffees. When the researchers measured how much base it took to neutralize the samples to a set pH, the hot brews needed more. The two measurements tell different parts of the story.',
+              sources: ['rao-cold-brew'],
+            },
+          ],
+        },
       ],
     },
     ko: {
@@ -101,6 +111,16 @@ const coldBrew: CoffeeDrink = {
             {
               text: '콜드브루에 질소를 녹여 탭으로 따르는 음료로, 질감이 크리미해집니다. 2016년 이터(Eater)의 보도에 따르면 최초의 니트로 커피가 2011년이냐 2012년이냐는 주장이 엇갈리고, 포틀랜드의 스텀프타운이 2013년 6월 매장에 질소 탭을 설치했으며, 스타벅스는 그해 여름까지 미국 500여 개 매장에서 판매할 계획이었습니다.',
               sources: ['cnbc-nitro'],
+            },
+          ],
+        },
+        {
+          id: 'two-acidity-measures',
+          heading: '산도를 재는 두 가지 방법',
+          body: [
+            {
+              text: '2018년 연구에서 같은 원두로 뜨겁게 내린 커피와 콜드브루의 pH는 비슷했습니다. 하지만 시료를 정해진 pH까지 중화하는 데는 뜨겁게 내린 커피 쪽에 염기성 용액이 더 많이 필요했습니다. 같은 커피의 산도도 어떤 방식으로 재느냐에 따라 다르게 보입니다.',
+              sources: ['rao-cold-brew'],
             },
           ],
         },
