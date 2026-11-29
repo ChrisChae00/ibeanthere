@@ -75,3 +75,20 @@
 }
 
 
+
+/* Scale the fixed-coordinate illustration with its available card width. */
+@media (max-width: 1023px) {
+  .pour-over {
+    min-height: 0;
+    aspect-ratio: 320 / 450;
+  }
+
+  .pour-over .scene {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    margin-left: -160px;
+    transform: scale(var(--scene-scale, 1));
+    transform-origin: center top;
+  }
+}

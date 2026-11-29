@@ -1,10 +1,25 @@
 ﻿'use client';
 
+import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import styles from './PourOverAnimation.module.css';
 
 export default function PourOverAnimation({ locale }: { locale: string }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [sceneScale, setSceneScale] = useState(1);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const observer = new ResizeObserver(([entry]) => {
+      setSceneScale(Math.min(1, entry.contentRect.width / 320));
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <div className={styles['pour-over']}>
+    <div ref={containerRef} className={styles['pour-over']} style={{ '--scene-scale': sceneScale } as CSSProperties}>
       <div
         className={styles.scene}
         role="img"

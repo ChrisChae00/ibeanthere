@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import type { CoffeeDrink, Locale } from '@/data/coffee/types';
@@ -13,6 +13,36 @@ import TurkishCoffee from './TurkishCoffee';
 import ColdBrew from './ColdBrew';
 import styles from './BrewingMethods.module.css';
 
+const animations: Record<string, React.ComponentType<{ locale: string }>> = {
+  'pour-over': PourOverAnimation,
+  'french-press': FrenchPress,
+  aeropress: AeroPress,
+  'moka-pot': MokaPot,
+  siphon: SiphonCoffee,
+  'turkish-coffee': TurkishCoffee,
+  'cold-brew': ColdBrew,
+};
+
+const methodKeywords: Record<string, Record<Locale, readonly string[]>> = {
+  'pour-over': { ko: ['가벼운', '깔끔함', '종이 필터'], en: ['Light', 'Clean cup', 'Paper filter'] },
+  'french-press': { ko: ['묵직한', '풍부한', '금속 필터'], en: ['Full', 'Rich', 'Metal filter'] },
+  aeropress: { ko: ['깔끔함', '빠른 추출'], en: ['Clean cup', 'Quick brew'] },
+  'moka-pot': { ko: ['묵직함', '진한 농도'], en: ['Bold', 'Concentrated'] },
+  siphon: { ko: ['깔끔함', '진공 추출'], en: ['Clean cup', 'Vacuum brew'] },
+  'turkish-coffee': { ko: ['묵직한', '진한 질감', '전통적인'], en: ['Full', 'Thick texture', 'Traditional'] },
+  'cold-brew': { ko: ['찬물 추출'], en: ['Cold water'] },
+};
+
+function subscribeToDesktop(onChange: () => void) {
+  const media = window.matchMedia('(min-width: 1024px)');
+  media.addEventListener('change', onChange);
+  return () => media.removeEventListener('change', onChange);
+}
+
+function getDesktopSnapshot() {
+  return window.matchMedia('(min-width: 1024px)').matches;
+}
+
 export default function BrewingMethods({
   drinks,
   locale,
@@ -21,10 +51,12 @@ export default function BrewingMethods({
   locale: string;
 }) {
   const id = useId();
+  const isDesktop = useSyncExternalStore(subscribeToDesktop, getDesktopSnapshot, () => false);
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [animationMounted, setAnimationMounted] = useState(false);
   const [animationSlug, setAnimationSlug] = useState<string | null>(null);
   const [animationPhase, setAnimationPhase] = useState<'idle' | 'entering' | 'exiting'>('idle');
+  const Animation = animationSlug ? animations[animationSlug] : undefined;
   const loc = locale as Locale;
 
   function selectMethod(slug: string) {
@@ -54,6 +86,7 @@ export default function BrewingMethods({
         {drinks.map(drink => {
           const copy = drink.content[loc];
           const isSelected = drink.slug === selectedSlug;
+          const MobileAnimation = animations[drink.slug];
 
           return (
             <li key={drink.slug} className="rounded-lg border border-edge-rule p-3">
@@ -64,8 +97,13 @@ export default function BrewingMethods({
                 onClick={() => selectMethod(drink.slug)}
                 className="grid w-full cursor-pointer list-none grid-cols-[1fr_auto] items-center gap-x-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               >
-                <span className="text-base font-semibold text-ink-primary sm:text-lg">
-                  {copy.name}
+                <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+                  <span className="text-base font-semibold text-ink-primary sm:text-lg">{copy.name}</span>
+                  <span className="flex flex-wrap gap-1.5">
+                    {methodKeywords[drink.slug]?.[loc].slice(0, 3).map(keyword => (
+                      <span key={keyword} className={styles.keyword}>{keyword}</span>
+                    ))}
+                  </span>
                 </span>
                 <ChevronRight
                   aria-hidden
@@ -82,6 +120,11 @@ export default function BrewingMethods({
                   <p className="mt-3 text-sm leading-relaxed text-ink-secondary sm:text-base">
                     {copy.line}
                   </p>
+                  {!isDesktop && isSelected && MobileAnimation ? (
+                    <div className={styles.mobileAnimation}>
+                      <MobileAnimation locale={locale} />
+                    </div>
+                  ) : null}
                   <Link
                     href={`/${locale}/learn/coffee/${drink.slug}`}
                     className="mt-3 inline-block text-sm font-semibold text-ink-secondary underline underline-offset-4 decoration-edge-rule hover:text-ink-primary hover:decoration-ink-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
@@ -97,7 +140,7 @@ export default function BrewingMethods({
 
       <div
         aria-live="polite"
-        className="relative flex items-start justify-center lg:min-h-80"
+        className="relative hidden items-start justify-center lg:flex lg:min-h-80"
       >
         <div
           aria-hidden={animationMounted}
@@ -109,7 +152,7 @@ export default function BrewingMethods({
               : 'Click each brewing method to see its animation.'}
           </p>
         </div>
-        {animationMounted ? (
+        {isDesktop && animationMounted ? (
           <div
             className={`${styles.animation} ${animationPhase === 'entering' ? styles.fadeIn : ''} ${animationPhase === 'exiting' ? styles.fadeOut : ''}`}
             onAnimationEnd={event => {
@@ -122,13 +165,7 @@ export default function BrewingMethods({
               }
             }}
           >
-            {animationSlug === 'pour-over' ? <PourOverAnimation locale={locale} /> : null}
-            {animationSlug === 'french-press' ? <FrenchPress locale={locale} /> : null}
-            {animationSlug === 'aeropress' ? <AeroPress locale={locale} /> : null}
-            {animationSlug === 'moka-pot' ? <MokaPot locale={locale} /> : null}
-            {animationSlug === 'siphon' ? <SiphonCoffee locale={locale} /> : null}
-            {animationSlug === 'turkish-coffee' ? <TurkishCoffee locale={locale} /> : null}
-            {animationSlug === 'cold-brew' ? <ColdBrew locale={locale} /> : null}
+            {Animation ? <Animation locale={locale} /> : null}
           </div>
         ) : null}
       </div>
