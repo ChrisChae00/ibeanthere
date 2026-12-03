@@ -231,7 +231,7 @@ export default function PhotoUploadWithMain({
             {tLog('drag_drop_photos')} {tLog('or')} {tLog('click_to_upload')}
           </p>
           <p className="text-xs text-ink-secondary mt-1">
-            {tLog('max_photos', { max: maxPhotos })} ({tLog('max_size')}: {maxSizeMB}MB)
+            {Number.isFinite(maxPhotos) && `${tLog('max_photos', { max: maxPhotos })} `}({tLog('max_size')}: {maxSizeMB}MB)
           </p>
           <input
             ref={fileInputRef}
