@@ -1,13 +1,20 @@
 import Link from 'next/link';
+import { ChevronDown } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import type { CoffeeCategory, CoffeeDrink, Locale } from '@/data/coffee/types';
+import { brewingRecipes } from '@/data/coffee/recipes';
 import MapPrompt from './MapPrompt';
+import RevealSection from './RevealSection';
+import BrewingIntro from './BrewingIntro';
+import BrewingSteps from './BrewingSteps';
+import { getGuidePhoto, GuidePhoto, GuidePhotoCredit } from './GuidePhoto';
 import { DrinkList, SourceNote, TEXT_LINK, formatDay } from './GuideParts';
+import sourceStyles from './ParagraphSources.module.css';
 
 /*
   One drink, readable from a cold start: the answer first, the facts that define it,
-  then one section per question the page answers. Everything is in the server HTML;
-  nothing waits on a click or an animation.
+  then one section per question the page answers. Content stays in the server HTML;
+  brewing paragraphs reveal individually, with the heading on the first paragraph.
 */
 export default async function CoffeeDrinkDetail({
   drink,
@@ -25,9 +32,14 @@ export default async function CoffeeDrinkDetail({
   const copy = drink.content[loc];
   const guideHref = `/${locale}/learn/coffee`;
   const sourceLabel = (count: number) => (count > 1 ? t('sources') : t('source'));
+  const isBrewing = category.id === 'brewing';
+  const Intro = isBrewing ? BrewingIntro : PlainIntro;
+  const recipe = brewingRecipes[drink.slug];
+  let photoCount = 0;
 
   return (
     <article className="paper-grain mx-auto max-w-3xl break-keep px-4 pb-20 pt-8 sm:px-6">
+      <Intro key={drink.slug}>
       <nav aria-label={t('breadcrumbRoot')}>
         <ol className="landing-micro flex flex-wrap items-center gap-x-2 gap-y-1 text-ink-secondary">
           <li>
@@ -48,10 +60,15 @@ export default async function CoffeeDrinkDetail({
         <h1 className="landing-display text-[clamp(2.75rem,9vw,5rem)] text-ink-primary">{copy.name}</h1>
         {copy.aka && <p className="mt-4 text-sm text-ink-secondary">{copy.aka}</p>}
         <p className="mt-6 text-xl leading-relaxed text-ink-primary">{copy.summary}</p>
-        <SourceNote ids={copy.summarySources} label={sourceLabel(copy.summarySources?.length ?? 0)} className="mt-3" />
+        {!!copy.summarySources?.length && (
+          <ParagraphSources collapsible={isBrewing} label={t('sources')}>
+            <SourceNote ids={copy.summarySources} label={isBrewing ? undefined : sourceLabel(copy.summarySources.length)} className="" />
+          </ParagraphSources>
+        )}
       </header>
+      </Intro>
 
-      <section aria-labelledby="at-a-glance" className="mt-10">
+      <RevealSection enabled={category.id === 'brewing'} aria-labelledby="at-a-glance" className="mt-10">
         <h2 id="at-a-glance" className="landing-micro text-ink-secondary">
           {t('atAGlance')}
         </h2>
@@ -63,21 +80,41 @@ export default async function CoffeeDrinkDetail({
             </div>
           ))}
         </dl>
-      </section>
+      </RevealSection>
 
       {copy.sections.map(section => (
-        <section key={section.id} id={section.id} aria-labelledby={`${section.id}-heading`} className="mt-14 scroll-mt-[calc(var(--nav-h)+2rem)]">
-          <h2 id={`${section.id}-heading`} className="font-display text-2xl leading-snug text-ink-primary sm:text-3xl">
-            {section.heading}
-          </h2>
-          {section.body.map((paragraph, i) => (
-            <div key={i} className="mt-4">
-              <p className="max-w-[65ch] text-[1.0625rem] leading-[1.75] text-ink-primary">{paragraph.text}</p>
-              <SourceNote ids={paragraph.sources} label={sourceLabel(paragraph.sources?.length ?? 0)} />
-            </div>
-          ))}
+        <section key={`${drink.slug}-${section.id}`} id={section.id} aria-labelledby={`${section.id}-heading`} className="mt-14 scroll-mt-[calc(var(--nav-h)+2rem)]">
+          {section.body.map((paragraph, i) => {
+            const photo = getGuidePhoto(drink.slug, section.id, i);
+            const numberedPhoto = photo ? { photo, number: ++photoCount } : undefined;
+            return (
+            <RevealSection key={i} enabled={category.id === 'brewing'} className={i > 0 ? 'mt-4' : ''}>
+              {i === 0 && (
+                <h2 id={`${section.id}-heading`} className="font-display text-2xl leading-snug text-ink-primary sm:text-3xl">
+                  {section.heading}
+                </h2>
+              )}
+              <div className={`flow-root ${i === 0 ? 'mt-4' : ''}`}>
+                {numberedPhoto && <GuidePhoto {...numberedPhoto} locale={locale} />}
+                <p className="max-w-[65ch] text-[1.0625rem] leading-[1.75] text-ink-primary">{paragraph.text}</p>
+                {(paragraph.sources?.length || numberedPhoto) ? (
+                  <ParagraphSources collapsible={isBrewing} label={t('sources')}>
+                    <SourceNote ids={paragraph.sources} label={isBrewing ? undefined : sourceLabel(paragraph.sources?.length ?? 0)} className="" />
+                    {numberedPhoto && <GuidePhotoCredit {...numberedPhoto} locale={locale} />}
+                  </ParagraphSources>
+                ) : null}
+              </div>
+            </RevealSection>
+            );
+          })}
         </section>
       ))}
+
+      {recipe && (
+        <RevealSection className="mt-14">
+          <BrewingSteps key={drink.slug} slug={drink.slug} locale={loc} recipe={recipe} />
+        </RevealSection>
+      )}
 
       {related.length > 0 && (
         <section aria-labelledby="read-next" className="mt-16">
@@ -108,5 +145,31 @@ export default async function CoffeeDrinkDetail({
         </Link>
       </footer>
     </article>
+  );
+}
+
+function PlainIntro({ children }: { children: React.ReactNode }) {
+  return <>{children}</>;
+}
+
+function ParagraphSources({
+  children,
+  collapsible,
+  label,
+}: {
+  children: React.ReactNode;
+  collapsible: boolean;
+  label: string;
+}) {
+  if (!collapsible) return <div className="mt-2 space-y-2">{children}</div>;
+
+  return (
+    <details className={`group mt-2 ${sourceStyles.accordion}`}>
+      <summary className="flex w-fit cursor-pointer list-none items-center gap-1 rounded-sm py-1 text-xs font-semibold text-ink-secondary hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
+        {label}
+        <ChevronDown aria-hidden className="size-3 motion-safe:transition-transform group-open:rotate-180" />
+      </summary>
+      <div className={`mt-1 space-y-2 border-s border-edge-rule ps-3 ${sourceStyles.panel}`}>{children}</div>
+    </details>
   );
 }
