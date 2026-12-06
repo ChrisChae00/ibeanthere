@@ -88,19 +88,19 @@ export function getAvatarPublicUrl(userId: string, filename: string): string {
 /**
  * Upload a cafe image to Supabase Storage
  * @param file - Image file to upload
- * @param userId - User's UUID for organizing storage paths
  * @returns Public URL of the uploaded image
  */
-export async function uploadCafeImage(file: File, userId: string): Promise<string> {
+export async function uploadCafeImage(file: File): Promise<string> {
   const validation = validateImageFile(file, 5);
   if (!validation.valid) {
     throw new Error(validation.error);
   }
 
   const supabase = createClient();
-  const fileExt = file.name.split('.').pop()?.toLowerCase() || 'jpg';
-  const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
-  const filePath = `${userId}/${fileName}`;
+  // No user id or file name in the path: a log's photo URL must not reveal its author.
+  // validateImageFile allows only image/jpeg|png|webp, so the subtype is a safe extension.
+  const fileExt = file.type.split('/')[1];
+  const filePath = `${crypto.randomUUID()}.${fileExt}`;
 
   const { data, error } = await supabase.storage
     .from(CAFE_IMAGES_BUCKET)

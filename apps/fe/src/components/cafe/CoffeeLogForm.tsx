@@ -7,7 +7,6 @@ import { useTranslations } from 'next-intl';
 import { LogFormData, CoffeeLog } from '@/types/api';
 import { Button, FloatingInput, PhotoUpload, StarRating } from '@/shared/ui';
 import NavSelect from '@/components/layout/NavSelect';
-import { useAuth } from '@/hooks/useAuth';
 import AdvancedCoffeeSection from './logging/AdvancedCoffeeSection';
 import BeanPicker, { BeanSelection, EMPTY_SELECTION } from './logging/BeanPicker';
 
@@ -118,7 +117,6 @@ function Segmented<T extends string>({ value, options, onChange, label }: {
 
 export default function CoffeeLogForm({ initialData, onSubmit, onCancel, isLoading }: CoffeeLogFormProps) {
   const t = useTranslations('cafe.log');
-  const { user } = useAuth();
 
   const [mode, setMode] = useState<'drink' | 'purchase'>(initialData?.mode || 'drink');
   const [rating, setRating] = useState<number>(initialData?.rating || 0);
@@ -303,7 +301,6 @@ export default function CoffeeLogForm({ initialData, onSubmit, onCancel, isLoadi
           <PhotoUpload
             photos={photoUrls}
             onChange={setPhotoUrls}
-            userId={user?.id || ''}
             maxPhotos={5}
           />
 
@@ -435,7 +432,6 @@ export default function CoffeeLogForm({ initialData, onSubmit, onCancel, isLoadi
           <PhotoUpload
             photos={photoUrls}
             onChange={setPhotoUrls}
-            userId={user?.id || ''}
             maxPhotos={5}
           />
 
