@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -20,18 +20,20 @@ interface CoffeeLogCardProps {
   onEdit?: (log: CoffeeLog) => void;
   onDelete?: (logId: string) => void;
   cafeName?: string;
+  cafeSlug?: string | null;
   hideCafeName?: boolean;
   hideUserInfo?: boolean;
+  footer?: ReactNode;
 }
 
-export default function CoffeeLogCard({ log, onEdit, onDelete, cafeName, hideCafeName = false, hideUserInfo = false }: CoffeeLogCardProps) {
+export default function CoffeeLogCard({ log, onEdit, onDelete, cafeName, cafeSlug, hideCafeName = false, hideUserInfo = false, footer }: CoffeeLogCardProps) {
   const t = useTranslations('cafe.log');
   const params = useParams();
   const locale = params.locale as string;
   const { user } = useAuth();
   const isOwner = user?.id === log.user_id;
   const [cafe, setCafe] = useState<{ name: string; slug?: string } | null>(
-    cafeName ? { name: cafeName } : null
+    cafeName ? { name: cafeName, slug: cafeSlug ?? undefined } : null
   );
   const [isLoadingCafe, setIsLoadingCafe] = useState(!cafeName);
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -58,7 +60,7 @@ export default function CoffeeLogCard({ log, onEdit, onDelete, cafeName, hideCaf
   useEffect(() => {
     if (cafeName || !log.cafe_id) {
       if (cafeName) {
-        setCafe({ name: cafeName });
+        setCafe({ name: cafeName, slug: cafeSlug ?? undefined });
         setIsLoadingCafe(false);
       }
       return;
@@ -78,7 +80,7 @@ export default function CoffeeLogCard({ log, onEdit, onDelete, cafeName, hideCaf
     };
 
     fetchCafe();
-  }, [log.cafe_id, cafeName]);
+  }, [log.cafe_id, cafeName, cafeSlug]);
 
   const formatRelativeDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -396,6 +398,8 @@ export default function CoffeeLogCard({ log, onEdit, onDelete, cafeName, hideCaf
           )}
         </div>
       )}
+
+      {footer && <div className="mt-4 border-t border-edge-rule pt-3">{footer}</div>}
 
       {/* Photo Lightbox */}
       {log.photo_urls && log.photo_urls.length > 0 && (

@@ -1,16 +1,24 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Query
-from typing import List
+import base64
+import json
 import logging
+import uuid
+from datetime import datetime, timedelta, timezone
+from typing import List, Literal, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 from supabase import Client
-from app.api.deps import get_supabase_client, get_current_user
+from app.api.deps import get_supabase_client, get_current_user, get_optional_user
+from app.api.v1.visits import _as_tag_list
+from app.services.coffee_logs import LOG_COLUMNS, blocked_user_ids, feed_logs, with_bean
 from app.services import badges as badges_service
 from app.models.social import (
-    VisitLikeResponse,
+    VoteRequest,
+    VoteResponse,
     BadgeResponse,
     BadgeInfo,
     BADGE_DEFINITIONS,
-    CommunityFeedItem,
-    CommunityFeedResponse,
+    FeedLog,
+    FeedResponse,
     TrustedUserResponse
 )
 
@@ -20,115 +28,86 @@ router = APIRouter(prefix="/community", tags=["community"])
 
 
 # =========================================================
-# Visit Likes API
+# Votes API
 # =========================================================
 
-@router.post("/visits/{visit_id}/like", status_code=status.HTTP_201_CREATED)
-async def like_visit(
-    visit_id: str,
-    current_user = Depends(get_current_user),
-    supabase: Client = Depends(get_supabase_client)
-):
-    """
-    Like a visit log (mark as helpful).
-    - Cannot like your own visit
-    - Cannot like the same visit twice
-    """
+def _visible_log(supabase: Client, visit_id: str, user_id: str) -> None:
+    """404 unless the log is one the feed would show; 400 on your own."""
     try:
-        # Check if visit exists and get owner
-        visit = supabase.table("cafe_visits").select("id, user_id").eq("id", visit_id).single().execute()
-        if not visit.data:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Visit not found"
-            )
-        
-        # Cannot like your own visit
-        if visit.data["user_id"] == current_user.id:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Cannot like your own visit"
-            )
-        
-        # Check if already liked
-        existing = supabase.table("visit_likes").select("id").eq("user_id", current_user.id).eq("visit_id", visit_id).execute()
-        if existing.data:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Already liked this visit"
-            )
-        
-        # Create like
-        supabase.table("visit_likes").insert({
-            "user_id": current_user.id,
-            "visit_id": visit_id
-        }).execute()
-        
-        return {"message": "Visit liked", "visit_id": visit_id}
+        uuid.UUID(visit_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Log not found") from None
+    rows = feed_logs(supabase.table("cafe_visits").select("id, user_id, upvote_count")) \
+        .eq("id", visit_id).limit(1).execute().data or []
+    if not rows or rows[0]["user_id"] in blocked_user_ids(supabase):
+        raise HTTPException(status_code=404, detail="Log not found")
+    if rows[0]["user_id"] == user_id:
+        raise HTTPException(status_code=400, detail="Cannot vote on your own log")
+
+
+def _retract_downvote(supabase: Client, visit_id: str, user_id: str) -> None:
+    # Retract, never delete: the reason stays for admin tracking.
+    supabase.table("visit_downvotes").update({"retracted_at": datetime.now(timezone.utc).isoformat()}) \
+        .eq("user_id", user_id).eq("visit_id", visit_id).is_("retracted_at", "null").execute()
+
+
+@router.put("/visits/{visit_id}/vote", response_model=VoteResponse)
+async def put_vote(
+    visit_id: str,
+    body: VoteRequest,
+    current_user=Depends(get_current_user),
+    supabase: Client = Depends(get_supabase_client),
+):
+    """Upvote or downvote a visible log. One vote per user per log; switching swaps it."""
+    try:
+        _visible_log(supabase, visit_id, current_user.id)
+        if body.vote == "up":
+            _retract_downvote(supabase, visit_id, current_user.id)
+            supabase.table("visit_likes").upsert(
+                {"user_id": current_user.id, "visit_id": visit_id},
+                on_conflict="user_id,visit_id", ignore_duplicates=True,
+            ).execute()
+        else:
+            supabase.table("visit_likes").delete().eq("user_id", current_user.id).eq("visit_id", visit_id).execute()
+            now = datetime.now(timezone.utc).isoformat()
+            supabase.table("visit_downvotes").upsert({
+                "user_id": current_user.id, "visit_id": visit_id, "reason": body.reason,
+                "comment": (body.comment or "").strip() or None,
+                "retracted_at": None, "updated_at": now,
+            }, on_conflict="user_id,visit_id").execute()
+        # The trigger owns the count, so read it back.
+        row = supabase.table("cafe_visits").select("upvote_count").eq("id", visit_id).limit(1).execute().data or []
+        return VoteResponse(upvote_count=row[0]["upvote_count"] if row else 0, my_vote=body.vote)
     except HTTPException:
         raise
     except Exception as e:
+        logger.exception("Error saving vote")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to like visit"
+            detail="An unexpected error occurred. Please try again."
         ) from e
 
 
-@router.delete("/visits/{visit_id}/like", status_code=status.HTTP_204_NO_CONTENT)
-async def unlike_visit(
+@router.delete("/visits/{visit_id}/vote", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_vote(
     visit_id: str,
-    current_user = Depends(get_current_user),
-    supabase: Client = Depends(get_supabase_client)
+    current_user=Depends(get_current_user),
+    supabase: Client = Depends(get_supabase_client),
 ):
-    """
-    Remove like from a visit log.
-    """
+    """Clear my vote. Fine if there is none."""
     try:
-        result = supabase.table("visit_likes").delete().eq("user_id", current_user.id).eq("visit_id", visit_id).execute()
-        
-        if not result.data:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Like not found"
-            )
-        
+        uuid.UUID(visit_id)
+    except ValueError:
         return None
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to unlike visit"
-        ) from e
-
-
-@router.get("/visits/{visit_id}/likes", response_model=dict)
-async def get_visit_likes(
-    visit_id: str,
-    current_user = Depends(get_current_user),
-    supabase: Client = Depends(get_supabase_client)
-):
-    """
-    Get like count and whether current user liked the visit.
-    """
     try:
-        # Get like count
-        count_result = supabase.table("visit_likes").select("id", count="exact").eq("visit_id", visit_id).execute()
-        like_count = count_result.count if count_result.count is not None else 0
-        
-        # Check if current user liked
-        user_liked = supabase.table("visit_likes").select("id").eq("user_id", current_user.id).eq("visit_id", visit_id).execute()
-        is_liked = len(user_liked.data) > 0 if user_liked.data else False
-        
-        return {
-            "visit_id": visit_id,
-            "like_count": like_count,
-            "is_liked_by_me": is_liked
-        }
+        supabase.table("visit_likes").delete().eq("user_id", current_user.id).eq("visit_id", visit_id).execute()
+        _retract_downvote(supabase, visit_id, current_user.id)
+        return None
     except Exception as e:
+        logger.exception("Error clearing vote")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to get like info"
+            detail="An unexpected error occurred. Please try again."
         ) from e
 
 
@@ -206,90 +185,120 @@ async def check_and_award_badges(
 # Community Feed API
 # =========================================================
 
-@router.get("/feed", response_model=CommunityFeedResponse)
-async def get_community_feed(
-    page: int = Query(1, ge=1),
-    page_size: int = Query(20, ge=1, le=50),
-    current_user = Depends(get_current_user),
-    supabase: Client = Depends(get_supabase_client)
-):
-    """
-    Get community feed showing logs from trusted users.
-    """
+def encode_cursor(created_at: str, visit_id: str) -> str:
+    return base64.urlsafe_b64encode(json.dumps([created_at, visit_id]).encode()).decode()
+
+
+def decode_cursor(cursor: str) -> tuple[str, str]:
     try:
-        user_id = current_user.id
-        
-        # Get users I trust
-        trusts = supabase.table("user_trust").select("trustee_id").eq("truster_id", user_id).execute()
-        
-        if not trusts.data:
-            return CommunityFeedResponse(
-                items=[],
-                total_count=0,
-                page=page,
-                page_size=page_size,
-                has_more=False
+        created_at, visit_id = json.loads(base64.urlsafe_b64decode(cursor.encode()))
+        # Normalize both: only re-serialized values may reach the PostgREST `or` string.
+        return datetime.fromisoformat(created_at).isoformat(), str(uuid.UUID(visit_id))
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid cursor") from None
+
+
+_FEED_COLUMNS = LOG_COLUMNS + ", created_at, upvote_count"
+_RANGE_DAYS = {"week": 7, "month": 30}
+
+
+@router.get("/feed", response_model=FeedResponse)
+async def get_community_feed(
+    scope: Literal["all", "following"] = "all",
+    sort: Literal["latest", "week", "month"] = "latest",
+    cursor: Optional[str] = None,
+    page_size: int = Query(20, ge=1, le=50),
+    current_user=Depends(get_optional_user),
+    supabase: Client = Depends(get_supabase_client),
+):
+    """Public Users Feed. No downvote data leaves here, only the caller's own `my_vote`."""
+    if scope == "following" and current_user is None:
+        raise HTTPException(status_code=401, detail="Login required")
+    # Validate the cursor before any query runs.
+    offset = after = None
+    if cursor:
+        if sort == "latest":
+            after = decode_cursor(cursor)
+        elif cursor.isascii() and cursor.isdigit() and len(cursor) <= 5 and int(cursor) <= 10000:
+            offset = int(cursor)
+        else:
+            raise HTTPException(status_code=400, detail="Invalid cursor")
+    try:
+        query = feed_logs(supabase.table("cafe_visits").select(_FEED_COLUMNS))
+
+        if scope == "following":
+            trusts = supabase.table("user_trust").select("trustee_id").eq("truster_id", current_user.id).execute()
+            trustee_ids = [t["trustee_id"] for t in trusts.data or []]
+            if not trustee_ids:
+                return FeedResponse(items=[], next_cursor=None)
+            # Anonymous logs are filtered by user_id here, so they must not appear at all.
+            query = query.in_("user_id", trustee_ids).eq("anonymous", False)
+
+        blocked = blocked_user_ids(supabase)
+        if blocked:
+            query = query.not_.in_("user_id", blocked)
+
+        if sort == "latest":
+            if after:
+                ts, vid = after
+                query = query.or_(f'created_at.lt."{ts}",and(created_at.eq."{ts}",id.lt.{vid})')
+            rows = query.order("created_at", desc=True).order("id", desc=True).limit(page_size + 1).execute().data or []
+        else:
+            since = datetime.now(timezone.utc) - timedelta(days=_RANGE_DAYS[sort])
+            offset = offset or 0
+            rows = (
+                query.gte("created_at", since.isoformat())
+                .order("upvote_count", desc=True).order("created_at", desc=True).order("id", desc=True)
+                .range(offset, offset + page_size).execute().data or []
             )
-        
-        trustee_ids = [t["trustee_id"] for t in trusts.data]
-        
-        # Calculate offset
-        offset = (page - 1) * page_size
-        
-        # Get public visits from trusted users
-        # One line for the same reason as above: a newline in `select` loses the embeds.
-        visits = supabase.table("cafe_visits").select(
-            "id, cafe_id, user_id, visited_at, rating, comment, photo_urls, coffee_type,"
-            "users!inner(username, display_name, avatar_url),cafes!inner(name)"
-        ).in_("user_id", trustee_ids).eq("is_public", True).order("visited_at", desc=True).range(offset, offset + page_size - 1).execute()
-        
-        # Get total count
-        count_result = supabase.table("cafe_visits").select("id", count="exact").in_("user_id", trustee_ids).eq("is_public", True).execute()
-        total_count = count_result.count if count_result.count is not None else 0
-        
-        # Build response items
+
+        has_more = len(rows) > page_size
+        rows = rows[:page_size]
+        if not rows:
+            return FeedResponse(items=[], next_cursor=None)
+        if not has_more:
+            next_cursor = None
+        elif sort == "latest":
+            next_cursor = encode_cursor(rows[-1]["created_at"], rows[-1]["id"])
+        else:
+            next_cursor = str(offset + page_size)
+
+        visit_ids = [r["id"] for r in rows]
+        author_ids = list({r["user_id"] for r in rows if not r.get("anonymous")})
+        authors = {}
+        if author_ids:
+            res = supabase.table("users").select("id, username, display_name, avatar_url").in_("id", author_ids).execute()
+            authors = {u["id"]: u for u in res.data or []}
+        cafes = supabase.table("cafes").select("id, name, slug").in_("id", list({r["cafe_id"] for r in rows})).execute()
+        cafe_by_id = {c["id"]: c for c in cafes.data or []}
+
+        my_votes = {}
+        if current_user is not None:
+            downs = supabase.table("visit_downvotes").select("visit_id").eq("user_id", current_user.id) \
+                .in_("visit_id", visit_ids).is_("retracted_at", "null").execute()
+            ups = supabase.table("visit_likes").select("visit_id").eq("user_id", current_user.id) \
+                .in_("visit_id", visit_ids).execute()
+            my_votes = {d["visit_id"]: "down" for d in downs.data or []}
+            my_votes.update({u["visit_id"]: "up" for u in ups.data or []})
+
         items = []
-        for v in visits.data if visits.data else []:
-            # Safely get cafe and user data
-            cafe_data = v.get("cafes") or {}
-            user_data = v.get("users") or {}
-            
-            # Skip if essential data is missing
-            if not cafe_data or not user_data:
-                continue
-            
-            # Get like count for this visit
-            like_count_result = supabase.table("visit_likes").select("id", count="exact").eq("visit_id", v["id"]).execute()
-            like_count = like_count_result.count if like_count_result.count is not None else 0
-            
-            # Check if current user liked this
-            user_like = supabase.table("visit_likes").select("id").eq("user_id", user_id).eq("visit_id", v["id"]).execute()
-            is_liked = len(user_like.data) > 0 if user_like.data else False
-            
-            items.append(CommunityFeedItem(
-                id=v["id"],
-                cafe_id=v["cafe_id"],
-                cafe_name=cafe_data.get("name", "Unknown Cafe"),
-                user_id=v["user_id"],
-                username=user_data.get("username", "unknown"),
-                display_name=user_data.get("display_name") or user_data.get("username", "unknown"),
-                avatar_url=user_data.get("avatar_url"),
-                visited_at=v["visited_at"],
-                rating=v.get("rating"),
-                comment=v.get("comment"),
-                photo_urls=v.get("photo_urls"),
-                coffee_type=v.get("coffee_type"),
-                like_count=like_count,
-                is_liked_by_me=is_liked
-            ))
-        
-        return CommunityFeedResponse(
-            items=items,
-            total_count=total_count,
-            page=page,
-            page_size=page_size,
-            has_more=(offset + page_size) < total_count
-        )
+        for r in rows:
+            author = authors.get(r["user_id"]) or {}
+            anon = bool(r.get("anonymous"))
+            items.append(FeedLog(**with_bean({
+                **r,
+                "photo_urls": r.get("photo_urls") or [],
+                "atmosphere_tags": _as_tag_list(r.get("atmosphere_tags")),
+                "cafe_name": (cafe_by_id.get(r["cafe_id"]) or {}).get("name", "Unknown Cafe"),
+                "cafe_slug": (cafe_by_id.get(r["cafe_id"]) or {}).get("slug"),
+                "author_display_name": "Anonymous" if anon else (author.get("display_name") or author.get("username") or "User"),
+                "author_username": None if anon else author.get("username"),
+                "author_avatar_url": None if anon else author.get("avatar_url"),
+                "my_vote": my_votes.get(r["id"]),
+            })))
+        return FeedResponse(items=items, next_cursor=next_cursor)
+    except HTTPException:
+        raise
     except Exception as e:
         logger.exception("Error getting community feed")
         raise HTTPException(

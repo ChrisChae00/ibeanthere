@@ -195,6 +195,32 @@ export interface CoffeeLog {
   updated_at?: string;
 }
 
+export type VoteKind = 'up' | 'down';
+export type DownvoteReason = 'low_effort' | 'inaccurate' | 'off_topic' | 'other';
+
+/** A public log in the Users Feed. No downvote count: that stays admin-side. */
+export interface FeedLog extends CoffeeLog {
+  cafe_name: string;
+  cafe_slug?: string | null;
+  created_at: string;
+  upvote_count: number;
+  my_vote: VoteKind | null;
+}
+
+export interface FeedResponse {
+  items: FeedLog[];
+  next_cursor: string | null;
+}
+
+export type VoteRequest =
+  | { vote: 'up' }
+  | { vote: 'down'; reason: DownvoteReason; comment?: string };
+
+export interface VoteResponse {
+  upvote_count: number;
+  my_vote: VoteKind | null;
+}
+
 export interface CafeDetailResponse {
   id: string;
   name: string;

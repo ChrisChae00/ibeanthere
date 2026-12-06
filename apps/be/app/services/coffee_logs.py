@@ -83,3 +83,14 @@ def with_bean(visit: Dict[str, Any]) -> Dict[str, Any]:
     out = {k: v for k, v in visit.items() if k != "beans"}
     out["bean"] = bean_ref(visit)
     return out
+
+
+def feed_logs(query):
+    """`public_logs` that also say something (photos or a comment): the Users Feed rule."""
+    return public_logs(query).eq("has_content", True)
+
+
+def blocked_user_ids(db) -> list[str]:
+    # shortcut: whole block list read per request, move to an RPC or view past a few hundred blocked users
+    rows = db.table("user_blacklist").select("user_id").eq("status", "blocked").execute().data or []
+    return [r["user_id"] for r in rows]
