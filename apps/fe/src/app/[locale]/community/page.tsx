@@ -29,7 +29,8 @@ export default async function CommunityPage() {
   let failed = false;
   try {
     initial = await getFeed({ scope: 'all', sort: 'latest' }, { anonymous: true });
-  } catch {
+  } catch (err) {
+    console.error('community feed SSR failed', err);
     failed = true;
   }
   return <CommunityFeedClient initial={initial} initialFailed={failed} />;

@@ -76,5 +76,20 @@ DO $$ BEGIN
  ASSERT EXISTS (SELECT 1 FROM storage.objects WHERE name = 'r1.jpg');
  ASSERT EXISTS (SELECT 1 FROM storage.objects WHERE name = 'r2.jpg');
 END $$;
+-- Read-only check script: any row with ok false (or null) fails this run.
+\pset format unaligned
+\pset tuples_only on
+\set checks_out `mktemp`
+\o :checks_out
 \ir ../scripts/migrations/check_photo_paths.sql
-\echo 'Photo path SQL checks passed (check rows above must all be ok = t)'
+\o
+\pset format aligned
+\pset tuples_only off
+\set false_rows `grep -E '[|]f?$' :checks_out; rm -f :checks_out`
+SELECT :'false_rows' = '' AS checks_ok \gset
+\if :checks_ok
+\echo 'Photo path SQL checks passed'
+\else
+\echo 'Check rows not ok:' :'false_rows'
+DO $$ BEGIN RAISE EXCEPTION 'check script rows not ok'; END $$;
+\endif

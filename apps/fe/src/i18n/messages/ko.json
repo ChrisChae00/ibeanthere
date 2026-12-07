@@ -1404,6 +1404,7 @@
     "report": "신고",
     "own_log": "내 로그에는 투표할 수 없어요",
     "vote_failed": "투표를 저장하지 못했어요. 다시 시도해 주세요.",
+    "vote_unavailable": "더 이상 볼 수 없는 기록입니다",
     "downvote_title": "비따봉 사유",
     "downvote_hint": "운영진만 볼 수 있고, 작성자에게는 보이지 않아요.",
     "reason_low_effort": "성의 없음",

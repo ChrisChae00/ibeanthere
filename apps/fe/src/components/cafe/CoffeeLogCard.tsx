@@ -15,9 +15,12 @@ import { useAuth } from '@/hooks/useAuth';
 import { getCafeDetail } from '@/lib/api/cafes';
 import { getCafePath } from '@/lib/utils/slug';
 
-interface CoffeeLogCardProps {
-  log: CoffeeLog;
-  onEdit?: (log: CoffeeLog) => void;
+// Feed logs carry no user_id / is_public / anonymous, so the card treats them as optional.
+type CardLog = Omit<CoffeeLog, 'user_id' | 'is_public' | 'anonymous'> & Partial<Pick<CoffeeLog, 'user_id' | 'anonymous'>>;
+
+interface CoffeeLogCardProps<L extends CardLog> {
+  log: L;
+  onEdit?: (log: L) => void;
   onDelete?: (logId: string) => void;
   cafeName?: string;
   cafeSlug?: string | null;
@@ -26,12 +29,12 @@ interface CoffeeLogCardProps {
   footer?: ReactNode;
 }
 
-export default function CoffeeLogCard({ log, onEdit, onDelete, cafeName, cafeSlug, hideCafeName = false, hideUserInfo = false, footer }: CoffeeLogCardProps) {
+export default function CoffeeLogCard<L extends CardLog>({ log, onEdit, onDelete, cafeName, cafeSlug, hideCafeName = false, hideUserInfo = false, footer }: CoffeeLogCardProps<L>) {
   const t = useTranslations('cafe.log');
   const params = useParams();
   const locale = params.locale as string;
   const { user } = useAuth();
-  const isOwner = user?.id === log.user_id;
+  const isOwner = !!log.user_id && user?.id === log.user_id;
   const [cafe, setCafe] = useState<{ name: string; slug?: string } | null>(
     cafeName ? { name: cafeName, slug: cafeSlug ?? undefined } : null
   );

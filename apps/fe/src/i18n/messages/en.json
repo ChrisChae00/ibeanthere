@@ -1404,6 +1404,7 @@
     "report": "Report",
     "own_log": "You can't vote on your own log",
     "vote_failed": "Could not save your vote. Try again.",
+    "vote_unavailable": "This log is no longer available",
     "downvote_title": "Why downvote?",
     "downvote_hint": "Only the team sees this. The author never does.",
     "reason_low_effort": "Low effort",

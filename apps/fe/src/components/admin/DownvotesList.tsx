@@ -39,7 +39,7 @@ export default function DownvotesList() {
     setVoterLoading(true);
     setVoterError('');
     request<Voter[]>(`/voters?page=${voterPage}`).then(data => { if (!cancelled) setVoters(data); })
-      .catch(() => { if (!cancelled) setVoterError(t('downvotes_error')); })
+      .catch(err => { console.error('downvote voters load failed', err); if (!cancelled) { setVoters([]); setVoterError(t('downvotes_error')); } })
       .finally(() => { if (!cancelled) setVoterLoading(false); });
     return () => { cancelled = true; };
   }, [voterPage, version, t]);
@@ -49,7 +49,7 @@ export default function DownvotesList() {
     setLoading(true);
     setError('');
     request<Downvote[]>(`?page=${page}${filter ? `&voter_id=${encodeURIComponent(filter.id)}` : ''}`).then(data => { if (!cancelled) setRows(data); })
-      .catch(() => { if (!cancelled) setError(t('downvotes_error')); })
+      .catch(err => { console.error('downvotes load failed', err); if (!cancelled) { setRows([]); setError(t('downvotes_error')); } })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [page, filter, version, t]);
@@ -66,7 +66,7 @@ export default function DownvotesList() {
       {voterLoading ? <p role="status">{t('loading')}</p> : <div className="overflow-x-auto"><table className="w-full text-left text-sm">
         <thead><tr><th className="p-2">{t('downvotes_user')}</th><th className="p-2">{t('downvotes_last_30d')}</th><th className="p-2">{t('downvotes_active')}</th><th className="p-2">{t('downvotes_total')}</th><th className="p-2">{t('downvotes_last_at')}</th></tr></thead>
         <tbody>
-          {!voters.length && <tr><td className="p-2" colSpan={5}>{t('downvotes_voters_empty')}</td></tr>}
+          {!voters.length && !voterError && <tr><td className="p-2" colSpan={5}>{t('downvotes_voters_empty')}</td></tr>}
           {voters.map(v => <tr key={v.voter_id} className={`border-t border-border ${filter?.id === v.voter_id ? 'bg-surface' : ''}`}>
             <td className="p-2"><button className="min-h-11 underline break-all text-left" aria-pressed={filter?.id === v.voter_id} onClick={() => pick(v)}>{v.username || v.voter_id}</button></td>
             <td className="p-2">{v.last_30d}</td><td className="p-2">{v.active}</td><td className="p-2">{v.total}</td><td className="p-2">{fmt(v.last_at)}</td>
@@ -82,7 +82,7 @@ export default function DownvotesList() {
         <button className="border rounded px-3 min-h-11" onClick={() => { setFilter(null); setPage(1); }}>{t('downvotes_clear_filter')}</button></p>}
       {error && <p role="alert" className="text-error">{error} <button onClick={() => setVersion(v => v + 1)}>{t('retry')}</button></p>}
       {loading ? <p role="status">{t('loading')}</p> : <ul className="space-y-3">
-        {!rows.length && <li>{t('downvotes_empty')}</li>}
+        {!rows.length && !error && <li>{t('downvotes_empty')}</li>}
         {rows.map(r => <li key={r.id} className="border rounded p-4 space-y-1">
           <p className="text-sm"><time>{fmt(r.created_at)}</time> · <span className="font-semibold break-all">{r.username || r.user_id}</span>
             {r.retracted_at && <span className="ml-2 text-ink-secondary">({t('downvotes_retracted')})</span>}</p>

@@ -9,7 +9,8 @@ Copy, rewrite, then delete, so no photo is ever broken:
  1. back up affected rows, 2. copy each object to its new name and restore its owner,
  3. rewrite stored URLs, 4. verify no row still names an old object, 5. delete the old objects.
 Re-running at any point converges: the mapping file keeps each planned name, and an old object
-is deleted only once its copy exists and nothing references it.
+is deleted only once its copy exists and verification shows no row still references it
+(enforced in run(), not delete_old).
 """
 import argparse
 import json
@@ -56,7 +57,7 @@ def object_name(url):
 
 
 def rewrite_url(url, name_map: dict):
-    # Same extraction as detach_cafe_images; the row's own host and any "?..." suffix are kept.
+    # Must match the name extraction in detach_cafe_images (029). The row's own host and any "?..." suffix are kept.
     new = name_map.get(object_name(url))
     if not new:
         return url
@@ -175,10 +176,17 @@ def apply_updates(db, table: str, updates) -> None:
 def delete_old(db, mapping: dict, listed: set) -> int:
     # Only copied objects: one whose copy failed keeps serving its old URL.
     old = [name for name, e in mapping.items() if e.get("copied") and name in listed]
+    deleted = 0
     for i in range(0, len(old), 100):
-        db.storage.from_(BUCKET).remove(old[i:i + 100])
+        batch = old[i:i + 100]
+        # remove() answers with the objects it actually deleted; a name missing from it was not removed.
+        removed = {o.get("name") for o in db.storage.from_(BUCKET).remove(batch) or []}
+        missing = [name for name in batch if name not in removed]
+        if missing:
+            print(f"not removed ({len(missing)}): {missing}")
+        deleted += len(batch) - len(missing)
         time.sleep(PAUSE_SECONDS)
-    return len(old)
+    return deleted
 
 
 def run(db, mapping: dict, listed: set, mapping_path: Path, backup_path: Path) -> None:
@@ -204,8 +212,11 @@ def run(db, mapping: dict, listed: set, mapping_path: Path, backup_path: Path) -
     still = referenced_names(visits, cafes) & set(name_map)
     if still or unparseable_urls(visits, cafes):
         raise SystemExit(f"verification failed, nothing deleted; re-run to retry. Old names still referenced: {sorted(still)[:10]}")
+    to_delete = sum(1 for name, e in mapping.items() if e.get("copied") and name in listed)
     deleted = delete_old(db, mapping, listed)
     print(f"done: {len(name_map)} copied, {len(visit_updates)} logs and {len(cafe_updates)} cafes rewritten, {deleted} old objects deleted")
+    if deleted < to_delete:
+        raise SystemExit(f"{to_delete - deleted} old objects were not deleted; re-run to retry")
 
 
 def main() -> int:

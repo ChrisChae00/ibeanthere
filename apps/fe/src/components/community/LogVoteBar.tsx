@@ -18,6 +18,9 @@ interface LogVoteBarProps {
   onReport?: () => void;
 }
 
+// Must match the backend's own-log detail in community.py.
+const OWN_LOG_DETAIL = 'Cannot vote on your own log';
+
 const btn =
   'inline-flex items-center gap-1.5 rounded-full border border-edge-rule px-3 py-1.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50';
 
@@ -52,9 +55,12 @@ export default function LogVoteBar({ log, isOwn, onReport }: LogVoteBarProps) {
       setVote(prev);
       if (err instanceof ApiError && (err.status === 401 || (err.status === 403 && !user))) {
         router.push(`/${locale}/signin`);
-      } else if (err instanceof ApiError && err.status === 400) {
+      } else if (err instanceof ApiError && err.status === 400 && err.message === OWN_LOG_DETAIL) {
         showToast(t('own_log'), 'error');
+      } else if (err instanceof ApiError && err.status === 404) {
+        showToast(t('vote_unavailable'), 'error');
       } else {
+        console.error('vote failed', err);
         showToast(t('vote_failed'), 'error');
       }
       return false;

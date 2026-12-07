@@ -199,7 +199,7 @@ export type VoteKind = 'up' | 'down';
 export type DownvoteReason = 'low_effort' | 'inaccurate' | 'off_topic' | 'other';
 
 /** A public log in the Users Feed. No downvote count: that stays admin-side. */
-export interface FeedLog extends CoffeeLog {
+export interface FeedLog extends Omit<CoffeeLog, 'user_id' | 'is_public' | 'anonymous'> {
   cafe_name: string;
   cafe_slug?: string | null;
   created_at: string;

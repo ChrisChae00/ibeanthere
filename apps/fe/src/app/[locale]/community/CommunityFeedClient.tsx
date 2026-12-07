@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Flag } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { ApiError } from '@/lib/api/client';
 import { getFeed } from '@/lib/api/community';
 import { ReportModal, useReportModal } from '@/features/report';
 import CoffeeLogCard from '@/components/cafe/CoffeeLogCard';
@@ -39,12 +40,15 @@ export default function CommunityFeedClient({
   const [cursor, setCursor] = useState<string | null>(initial.next_cursor);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  const [sessionExpired, setSessionExpired] = useState(false); // the API answered 401 for following
   const reqId = useRef(0); // a newer request (or tab change) invalidates older responses
   const loadingRef = useRef(false);
   const skipInitial = useRef(!initialFailed); // server data already covers all/latest, signed out
   const sentinel = useRef<HTMLDivElement>(null);
 
-  const needsSignIn = scope === 'following' && !user;
+  const needsSignIn = scope === 'following' && (!user || sessionExpired);
+
+  useEffect(() => setSessionExpired(false), [user?.id]);
 
   const load = useCallback(
     async (reset: boolean, from: string | null) => {
@@ -52,19 +56,30 @@ export default function CommunityFeedClient({
       loadingRef.current = true;
       setLoading(true);
       setError(false);
+      let restart = false;
       try {
         const res = await getFeed({ scope, sort, cursor: reset ? undefined : (from ?? undefined) });
         if (id !== reqId.current) return;
         setItems((prev) => (reset ? res.items : [...prev, ...res.items.filter((i) => !prev.some((p) => p.id === i.id))]));
         setCursor(res.next_cursor);
-      } catch {
-        if (id === reqId.current) setError(true);
+      } catch (err) {
+        if (id !== reqId.current) return;
+        if (err instanceof ApiError && err.status === 401 && scope === 'following') {
+          setSessionExpired(true);
+        } else if (err instanceof ApiError && err.status === 400 && !reset) {
+          // The cursor went stale; retrying it would fail the same way, so start over from page one.
+          restart = true;
+        } else {
+          console.error('community feed load failed', err);
+          setError(true);
+        }
       } finally {
         if (id === reqId.current) {
           loadingRef.current = false;
           setLoading(false);
         }
       }
+      if (restart) await load(true, null);
     },
     [scope, sort],
   );
@@ -102,6 +117,7 @@ export default function CommunityFeedClient({
     setItems([]);
     setCursor(null);
     setError(false);
+    setSessionExpired(false);
     setScope(nextScope);
     setSort(nextSort);
   };

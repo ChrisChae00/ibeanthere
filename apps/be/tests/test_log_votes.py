@@ -38,6 +38,10 @@ def ops(db, table):
     return [q for q in db.queries_on(table) if q.op != "select"]
 
 
+def writes(db):
+    return [(q.table, q.op) for q in db.queries if q.op != "select"]
+
+
 class VoteTests(unittest.TestCase):
     def test_vote_requires_login(self):
         db = UDB(TABLES)
@@ -98,6 +102,9 @@ class VoteTests(unittest.TestCase):
         self.assertEqual(u.op, "upsert")
         self.assertEqual(u.payload, {"user_id": ME, "visit_id": VID})
         self.assertEqual(u.kw, {"on_conflict": "user_id,visit_id", "ignore_duplicates": True})
+        # New vote first, so a failed retract never leaves the user with no vote.
+        self.assertEqual(writes(db), [("visit_likes", "upsert"), ("visit_downvotes", "update")])
+        self.assertIn("updated_at", d.payload)
 
     def test_downvote_removes_upvote_and_keeps_reason(self):
         c, db = vclient(self)
@@ -113,6 +120,21 @@ class VoteTests(unittest.TestCase):
             {"user_id": ME, "visit_id": VID, "reason": "other", "comment": "spam", "retracted_at": None},
         )
         self.assertIn("updated_at", d.payload)
+        self.assertEqual(writes(db), [("visit_downvotes", "upsert"), ("visit_likes", "delete")])
+
+    def test_vote_on_log_deleted_mid_vote_is_404(self):
+        class Vanishing(UDB):  # the log passes the visibility check, then is gone at read-back
+            def table(self, name):
+                q = super().table(name)
+                if name == "cafe_visits" and len(self.queries_on("cafe_visits")) >= 1:
+                    q.rows = []
+                return q
+        db = Vanishing(TABLES)
+        c, _ = vclient(self)
+        app.dependency_overrides[get_supabase_client] = lambda: db
+        r = c.put(URL, json={"vote": "up"})
+        self.assertEqual(r.status_code, 404)
+        self.assertEqual(r.json()["detail"], "Log not found")
 
     def test_downvote_blank_comment_stored_as_none(self):
         c, db = vclient(self)
@@ -126,6 +148,7 @@ class VoteTests(unittest.TestCase):
         (d,) = ops(db, "visit_downvotes")
         self.assertEqual(d.op, "update")
         self.assertIn("retracted_at", d.payload)
+        self.assertIn("updated_at", d.payload)  # a later re-downvote counts as recent in the stats
 
     def test_vote_response_has_no_downvote_count(self):
         c, _ = vclient(self)
@@ -139,7 +162,7 @@ class CorsTests(unittest.TestCase):
     def test_browser_preflight_allows_put(self):
         # The vote endpoint is a PUT; a CORS list without it fails only in a real browser.
         from app.config import settings
-        r = TestClient(app).options(f"{BASE}/visits/{VID}/vote", headers={
+        r = TestClient(app).options(URL, headers={
             "Origin": settings.cors_origins_list[0],
             "Access-Control-Request-Method": "PUT",
             "Access-Control-Request-Headers": "authorization,content-type",

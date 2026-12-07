@@ -122,6 +122,41 @@ class FeedTests(unittest.TestCase):
         self.assertEqual(c.get("/api/v1/community/feed?sort=week&cursor=abc").status_code, 400)
         self.assertEqual(c.get("/api/v1/community/feed?sort=week&cursor=-1").status_code, 400)
 
+    def test_ranked_cursor_stops_at_offset_cap(self):
+        c, _ = client(self, {**BASE, "cafe_visits": [log(i) for i in range(3)]})
+        r = c.get("/api/v1/community/feed?sort=week&page_size=2&cursor=9998")
+        self.assertEqual(r.json()["next_cursor"], "10000")
+        r = c.get("/api/v1/community/feed?sort=week&page_size=2&cursor=9999")
+        self.assertIsNone(r.json()["next_cursor"])  # 10001 would be rejected as 400
+
+    def test_page_two_keeps_both_or_params(self):
+        # The fakes record or_ as a list; the real builder must not let the keyset `or` replace the public-log one.
+        from postgrest import SyncPostgrestClient
+        from postgrest._sync.request_builder import SyncSelectRequestBuilder
+        c, fake = client(self, BASE)
+        real = SyncPostgrestClient("http://localhost:1")  # never contacted: execute is patched
+
+        class Mixed:
+            def table(self, name):
+                return real.from_(name) if name == "cafe_visits" else fake.table(name)
+        app.dependency_overrides[get_supabase_client] = lambda: Mixed()
+        seen = []
+
+        def execute(q):
+            seen.append(q.params)
+            return mock.Mock(data=[])
+        ts = "2026-12-01T10:00:00+00:00"
+        with mock.patch.object(SyncSelectRequestBuilder, "execute", execute):
+            r = c.get(f"/api/v1/community/feed?cursor={community_api.encode_cursor(ts, VID)}")
+        self.assertEqual(r.status_code, 200)
+        (params,) = seen
+        self.assertEqual(sorted(params.get_list("or")), sorted([
+            "(rating.not.is.null,mode.eq.purchase)",
+            f'(created_at.lt."{ts}",and(created_at.eq."{ts}",id.lt.{VID}))',
+        ]))
+        self.assertEqual(params["is_public"], "eq.True")
+        self.assertEqual(params["has_content"], "eq.True")
+
     def test_cursor_round_trip_with_offset_timestamp(self):
         ts = "2026-12-01T10:00:00+00:00"
         self.assertEqual(community_api.decode_cursor(community_api.encode_cursor(ts, VID)), (ts, VID))

@@ -47,7 +47,8 @@ def _visible_log(supabase: Client, visit_id: str, user_id: str) -> None:
 
 def _retract_downvote(supabase: Client, visit_id: str, user_id: str) -> None:
     # Retract, never delete: the reason stays for admin tracking.
-    supabase.table("visit_downvotes").update({"retracted_at": datetime.now(timezone.utc).isoformat()}) \
+    now = datetime.now(timezone.utc).isoformat()
+    supabase.table("visit_downvotes").update({"retracted_at": now, "updated_at": now}) \
         .eq("user_id", user_id).eq("visit_id", visit_id).is_("retracted_at", "null").execute()
 
 
@@ -59,29 +60,37 @@ async def put_vote(
     supabase: Client = Depends(get_supabase_client),
 ):
     """Upvote or downvote a visible log. One vote per user per log; switching swaps it."""
+    step = "check log"
     try:
         _visible_log(supabase, visit_id, current_user.id)
+        # Write the new vote first, then remove the old one, so a failure never leaves no vote at all.
+        step = "write new vote"
         if body.vote == "up":
-            _retract_downvote(supabase, visit_id, current_user.id)
             supabase.table("visit_likes").upsert(
                 {"user_id": current_user.id, "visit_id": visit_id},
                 on_conflict="user_id,visit_id", ignore_duplicates=True,
             ).execute()
+            step = "retract old downvote"
+            _retract_downvote(supabase, visit_id, current_user.id)
         else:
-            supabase.table("visit_likes").delete().eq("user_id", current_user.id).eq("visit_id", visit_id).execute()
             now = datetime.now(timezone.utc).isoformat()
             supabase.table("visit_downvotes").upsert({
                 "user_id": current_user.id, "visit_id": visit_id, "reason": body.reason,
                 "comment": (body.comment or "").strip() or None,
                 "retracted_at": None, "updated_at": now,
             }, on_conflict="user_id,visit_id").execute()
+            step = "delete old upvote"
+            supabase.table("visit_likes").delete().eq("user_id", current_user.id).eq("visit_id", visit_id).execute()
         # The trigger owns the count, so read it back.
+        step = "read count"
         row = supabase.table("cafe_visits").select("upvote_count").eq("id", visit_id).limit(1).execute().data or []
-        return VoteResponse(upvote_count=row[0]["upvote_count"] if row else 0, my_vote=body.vote)
+        if not row:
+            raise HTTPException(status_code=404, detail="Log not found")
+        return VoteResponse(upvote_count=row[0]["upvote_count"], my_vote=body.vote)
     except HTTPException:
         raise
     except Exception as e:
-        logger.exception("Error saving vote")
+        logger.exception("Error saving vote at step %s (visit_id=%s user_id=%s)", step, visit_id, current_user.id)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="An unexpected error occurred. Please try again."
@@ -200,6 +209,7 @@ def decode_cursor(cursor: str) -> tuple[str, str]:
 
 _FEED_COLUMNS = LOG_COLUMNS + ", created_at, upvote_count"
 _RANGE_DAYS = {"week": 7, "month": 30}
+_MAX_OFFSET = 10000
 
 
 @router.get("/feed", response_model=FeedResponse)
@@ -219,7 +229,7 @@ async def get_community_feed(
     if cursor:
         if sort == "latest":
             after = decode_cursor(cursor)
-        elif cursor.isascii() and cursor.isdigit() and len(cursor) <= 5 and int(cursor) <= 10000:
+        elif cursor.isascii() and cursor.isdigit() and len(cursor) <= 5 and int(cursor) <= _MAX_OFFSET:
             offset = int(cursor)
         else:
             raise HTTPException(status_code=400, detail="Invalid cursor")
@@ -231,7 +241,7 @@ async def get_community_feed(
             trustee_ids = [t["trustee_id"] for t in trusts.data or []]
             if not trustee_ids:
                 return FeedResponse(items=[], next_cursor=None)
-            # Anonymous logs are filtered by user_id here, so they must not appear at all.
+            # Following feed hides anonymous logs: showing them under a trusted user's id would reveal the author.
             query = query.in_("user_id", trustee_ids).eq("anonymous", False)
 
         blocked = blocked_user_ids(supabase)
@@ -260,6 +270,8 @@ async def get_community_feed(
             next_cursor = None
         elif sort == "latest":
             next_cursor = encode_cursor(rows[-1]["created_at"], rows[-1]["id"])
+        elif offset + page_size > _MAX_OFFSET:
+            next_cursor = None  # the parser above would reject it
         else:
             next_cursor = str(offset + page_size)
 

@@ -29,7 +29,12 @@ class FakeDb:
         self.after_rewrite = after_rewrite
         self.storage = Mock()
         self.storage.from_.return_value.copy.side_effect = lambda a, b: self.log.append(("copy", a, b))
-        self.storage.from_.return_value.remove.side_effect = lambda names: self.log.append(("remove", list(names)))
+        self.storage.from_.return_value.remove.side_effect = self.remove
+        self.keep = set()  # names remove() silently fails to delete
+
+    def remove(self, names):
+        self.log.append(("remove", list(names)))
+        return [{"name": n} for n in names if n not in self.keep]
 
     def rpc(self, name, params):
         self.log.append(("rpc", name, params))
@@ -150,6 +155,18 @@ class MoveCafeImagesTests(unittest.TestCase):
         move.run(db, mapping, {"u/a.jpg"}, self.mapping_path, self.backup_path)
         self.assertEqual([entry[0] for entry in db.log], ["update", "remove"])
         self.assertEqual(db.visits[1]["photo_urls"], [url("n.jpg")])
+
+    def test_names_remove_did_not_delete_are_reported_and_fail_the_run(self):
+        db = FakeDb({1: {"photo_urls": [url("u/a.jpg"), url("u/b.jpg")]}}, {})
+        db.keep = {"u/b.jpg"}
+        mapping = {
+            "u/a.jpg": {"new": "n.jpg", "owner": "u", "copied": True},
+            "u/b.jpg": {"new": "m.jpg", "owner": "u", "copied": True},
+        }
+        self.assertEqual(move.delete_old(db, mapping, {"u/a.jpg", "u/b.jpg"}), 1)
+        with self.assertRaises(SystemExit) as raised:
+            move.run(db, mapping, {"u/a.jpg", "u/b.jpg"}, self.mapping_path, self.backup_path)
+        self.assertIn("1 old objects were not deleted", str(raised.exception.code))
 
     def test_missing_copy_stops_before_rewrite(self):
         db = FakeDb({1: {"photo_urls": [url("u/a.jpg")]}}, {})
