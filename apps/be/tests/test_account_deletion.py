@@ -30,6 +30,7 @@ class AccountDeletionTests(unittest.TestCase):
 
     def test_only_deletes_authenticated_owner_after_all_file_batches(self):
         self.db.rpc.return_value.execute.side_effect = [
+            SimpleNamespace(data=None),  # detach_cafe_images
             SimpleNamespace(data=[{'bucket_id': 'avatars', 'name': 'owner/a.jpg'}]),
             SimpleNamespace(data=[{'bucket_id': 'reports', 'name': 'owner/nested/b.jpg'}]),
             SimpleNamespace(data=[]),
@@ -39,8 +40,22 @@ class AccountDeletionTests(unittest.TestCase):
         self.assertEqual(response.content, b'')
         self.db.auth.admin.delete_user.assert_called_once_with('owner')
         self.assertEqual(self.db.storage.from_.return_value.remove.call_count, 2)
-        for call in self.db.rpc.call_args_list:
-            self.assertEqual(call.args, ('account_deletion_files', {'target': 'owner'}))
+        rpc_calls = [call.args for call in self.db.rpc.call_args_list]
+        self.assertEqual(rpc_calls[0], ('detach_cafe_images', {'target': 'owner'}))
+        for args in rpc_calls[1:]:
+            self.assertEqual(args, ('account_deletion_files', {'target': 'owner'}))
+
+    def test_detaches_cafe_covers_before_removing_any_file(self):
+        self.db.rpc.return_value.execute.side_effect = [
+            SimpleNamespace(data=None),
+            SimpleNamespace(data=[{'bucket_id': 'cafe-images', 'name': 'a.jpg'}]),
+            SimpleNamespace(data=[]),
+        ]
+        delete_account(self.db, 'owner')
+        names = [call[0] for call in self.db.mock_calls]
+        first_rpc = names.index('rpc')
+        self.assertEqual(self.db.mock_calls[first_rpc].args, ('detach_cafe_images', {'target': 'owner'}))
+        self.assertLess(first_rpc, names.index('storage.from_().remove'))
 
     def test_storage_failure_is_retryable_and_does_not_delete_auth(self):
         self.db.rpc.return_value.execute.return_value = SimpleNamespace(data=[{'bucket_id': 'avatars', 'name': 'owner/a'}])

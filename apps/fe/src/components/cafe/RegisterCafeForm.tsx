@@ -12,7 +12,6 @@ import { BusinessHours } from '@/types/map';
 import { ErrorAlert, Button, Input } from '@/components/ui';
 import { useToast } from '@/contexts/ToastContext';
 import { PhotoUploadWithMain } from '@/shared/ui';
-import { useAuth } from '@/hooks/useAuth';
 import OpeningHoursInput from './OpeningHoursInput';
 
 interface RegisterCafeFormProps {
@@ -39,7 +38,6 @@ export default function RegisterCafeForm({
   const tErrors = useTranslations('errors');
   const tTraits = useTranslations('cafe.traits');
   const { showToast } = useToast();
-  const { user } = useAuth();
   
   const { coords } = useLocation();
   
@@ -795,7 +793,6 @@ export default function RegisterCafeForm({
           onChange={setPhotos}
           mainIndex={mainImageIndex}
           onMainIndexChange={setMainImageIndex}
-          userId={user?.id || ''}
           maxPhotos={MAX_PHOTOS}
         />
 

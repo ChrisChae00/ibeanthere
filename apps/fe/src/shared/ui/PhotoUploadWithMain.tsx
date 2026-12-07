@@ -14,7 +14,6 @@ interface PhotoUploadWithMainProps {
   onChange: (photos: string[]) => void;
   mainIndex: number;
   onMainIndexChange: (index: number) => void;
-  userId: string;
   maxPhotos?: number;
   maxSizeMB?: number;
 }
@@ -24,7 +23,6 @@ export default function PhotoUploadWithMain({
   onChange,
   mainIndex,
   onMainIndexChange,
-  userId,
   maxPhotos = 5,
   maxSizeMB = 5
 }: PhotoUploadWithMainProps) {
@@ -74,7 +72,7 @@ export default function PhotoUploadWithMain({
 
       setUploadingCount(prev => prev + 1);
       try {
-        const url = await uploadCafeImage(file, userId);
+        const url = await uploadCafeImage(file);
         newPhotos.push(url);
       } catch (error) {
         // Say so. A photo that silently never arrives reads as one the reader added.

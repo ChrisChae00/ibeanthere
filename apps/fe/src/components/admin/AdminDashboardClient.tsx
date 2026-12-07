@@ -6,9 +6,10 @@ import { AlertCircle, Coffee, SlidersHorizontal } from 'lucide-react';
 import BlacklistManager from './BlacklistManager';
 import TraitSuggestionsList from './TraitSuggestionsList';
 import AllCafesList from './AllCafesList';
+import DownvotesList from './DownvotesList';
 import { getAdminReportsRepository, ReportsList } from '@/features/admin';
 
-type Tab = 'cafes' | 'traits' | 'reports' | 'cafe_blacklist' | 'user_blacklist';
+type Tab = 'cafes' | 'traits' | 'reports' | 'cafe_blacklist' | 'user_blacklist' | 'downvotes';
 type CafeSubTab = 'pending' | 'all';
 
 export default function AdminDashboardClient() {
@@ -41,7 +42,7 @@ export default function AdminDashboardClient() {
     <div>
       {/* Navigation Tabs */}
       <div className="flex items-center gap-4 mb-8 border-b border-border overflow-x-auto">
-        {(['cafe_blacklist', 'user_blacklist'] as const).map(tab => <button key={tab} onClick={() => setActiveTab(tab)} aria-pressed={activeTab === tab} className={`px-4 py-3 whitespace-nowrap border-b-2 ${activeTab === tab ? 'border-primary' : 'border-transparent'}`}>{t(tab)}</button>)}
+        {(['cafe_blacklist', 'user_blacklist', 'downvotes'] as const).map(tab => <button key={tab} onClick={() => setActiveTab(tab)} aria-pressed={activeTab === tab} className={`px-4 py-3 whitespace-nowrap border-b-2 ${activeTab === tab ? 'border-primary' : 'border-transparent'}`}>{t(tab)}</button>)}
         <button
           onClick={() => setActiveTab('cafes')}
           className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
@@ -134,6 +135,7 @@ export default function AdminDashboardClient() {
       {/* Reports Tab */}
       {activeTab === 'cafe_blacklist' && <BlacklistManager key="cafes" kind="cafes" />}
       {activeTab === 'user_blacklist' && <BlacklistManager key="users" kind="users" />}
+      {activeTab === 'downvotes' && <DownvotesList />}
       {activeTab === 'reports' && (
         <div>
           <div className="mb-6">

@@ -8,6 +8,8 @@ def delete_account(supabase: Client, user_id: str) -> None:
     supabase.table("account_deletion_requests").upsert(
         {"user_id": user_id}, on_conflict="user_id", ignore_duplicates=True
     ).execute()
+    # Random photo paths carry no user id; find covers by owner while the files still exist.
+    supabase.rpc("detach_cafe_images", {"target": user_id}).execute()
     previous = None
     while True:
         files = supabase.rpc("account_deletion_files", {"target": user_id}).execute().data

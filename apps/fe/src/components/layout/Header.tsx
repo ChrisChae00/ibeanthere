@@ -103,6 +103,13 @@ export default function Header({
               {t('register_cafe')}
             </Link>
 
+            <Link
+              href={`/${locale}/community`}
+              className={navLinkClass(`/${locale}/community`)}
+            >
+              {t('community')}
+            </Link>
+
             {/*
               No separate journey dropdown here any more. It duplicated the same two
               links the profile menu already carries once you are signed in, and it

@@ -64,6 +64,7 @@ export default function MobileMenu({ locale }: { locale: string }) {
     { href: `/${locale}/discover/explore-map`, label: t('explore_map') },
     { href: `/${locale}/discover/dropbean`, label: t('dropbean') },
     { href: `/${locale}/discover/register-cafe`, label: t('register_cafe') },
+    { href: `/${locale}/community`, label: t('community') },
     { href: `/${locale}/learn/coffee`, label: t('learn') },
   ];
 

@@ -12,12 +12,11 @@ import PhotoTileControls from './PhotoTileControls';
 interface PhotoUploadProps {
   photos: string[];
   onChange: (photos: string[]) => void;
-  userId: string;
   maxPhotos?: number;
   maxSizeMB?: number;
 }
 
-export default function PhotoUpload({ photos, onChange, userId, maxPhotos = 5, maxSizeMB = 5 }: PhotoUploadProps) {
+export default function PhotoUpload({ photos, onChange, maxPhotos = 5, maxSizeMB = 5 }: PhotoUploadProps) {
   const t = useTranslations('cafe.log');
   const { showToast } = useToast();
   const [isDragging, setIsDragging] = useState(false);
@@ -63,7 +62,7 @@ export default function PhotoUpload({ photos, onChange, userId, maxPhotos = 5, m
 
       setUploadingCount(prev => prev + 1);
       try {
-        const url = await uploadCafeImage(file, userId);
+        const url = await uploadCafeImage(file);
         newPhotos.push(url);
       } catch (error) {
         // Say so. A photo that silently never arrives reads as one the reader added.

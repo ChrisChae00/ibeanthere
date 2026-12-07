@@ -8,6 +8,7 @@ from .reports import router as reports_router
 from .collections import router as collections_router
 from .beans import router as beans_router
 from .moderation import router as moderation_router
+from .admin_votes import router as admin_votes_router
 
 # Main API v1 router
 router = APIRouter(prefix="/api/v1")
@@ -22,5 +23,6 @@ router.include_router(reports_router, tags=["reports"])
 router.include_router(collections_router, tags=["collections"])
 router.include_router(beans_router, tags=["beans"])
 router.include_router(moderation_router, tags=["moderation"])
+router.include_router(admin_votes_router, tags=["moderation"])
 
 

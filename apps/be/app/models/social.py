@@ -1,6 +1,8 @@
-from pydantic import BaseModel, Field
-from typing import Optional, List
+from pydantic import BaseModel, Field, model_validator
+from typing import Optional, List, Literal
 from datetime import datetime
+
+from app.models.visit import CafeLogPublicResponse
 
 
 class UserTrustCreate(BaseModel):
@@ -24,14 +26,6 @@ class TrustedUserResponse(BaseModel):
     avatar_url: Optional[str] = None
     trust_count: int = 0
     trusted_at: datetime
-
-
-class VisitLikeResponse(BaseModel):
-    """Response model for visit like"""
-    id: str
-    user_id: str
-    visit_id: str
-    created_at: datetime
 
 
 class BadgeResponse(BaseModel):
@@ -90,28 +84,37 @@ BADGE_DEFINITIONS = {
 }
 
 
-class CommunityFeedItem(BaseModel):
-    """Response model for community feed item"""
-    id: str
-    cafe_id: str
+class FeedLog(CafeLogPublicResponse):
+    """A public log in the Users Feed. Carries upvotes only: downvotes stay admin-side."""
     cafe_name: str
-    user_id: str
-    username: str
-    display_name: str
-    avatar_url: Optional[str] = None
-    visited_at: datetime
-    rating: Optional[int] = None
-    comment: Optional[str] = None
-    photo_urls: Optional[List[str]] = None
-    coffee_type: Optional[str] = None
-    like_count: int = 0
-    is_liked_by_me: bool = False
+    cafe_slug: Optional[str] = None
+    created_at: datetime
+    upvote_count: int = 0
+    my_vote: Optional[Literal["up", "down"]] = None
 
 
-class CommunityFeedResponse(BaseModel):
-    """Paginated community feed response"""
-    items: List[CommunityFeedItem]
-    total_count: int
-    page: int
-    page_size: int
-    has_more: bool
+class FeedResponse(BaseModel):
+    items: List[FeedLog]
+    next_cursor: Optional[str] = None
+
+
+class VoteRequest(BaseModel):
+    vote: Literal["up", "down"]
+    reason: Optional[Literal["low_effort", "inaccurate", "off_topic", "other"]] = None
+    comment: Optional[str] = Field(None, max_length=500)
+
+    @model_validator(mode="after")
+    def check_downvote(self):
+        if self.vote == "up":
+            self.reason = self.comment = None
+        elif self.reason is None:
+            raise ValueError("reason is required for a downvote")
+        elif self.reason == "other" and not (self.comment or "").strip():
+            raise ValueError("comment is required when the reason is other")
+        return self
+
+
+class VoteResponse(BaseModel):
+    """No downvote count, ever: it is admin-only."""
+    upvote_count: int
+    my_vote: Optional[Literal["up", "down"]] = None
