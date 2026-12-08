@@ -46,6 +46,16 @@ const frenchPress: CoffeeDrink = {
             },
           ],
         },
+        {
+          id: 'milan-patent',
+          heading: 'A French press patent from Milan',
+          body: [
+            {
+              text: 'A 1931 US patent for a brewer that looks much like today’s French press names Ugo Paolini of Milan as the inventor. Its spring holds the plunger filter against the inside of the pot.',
+              sources: ['patent-paolini'],
+            },
+          ],
+        },
       ],
     },
     ko: {
@@ -85,6 +95,16 @@ const frenchPress: CoffeeDrink = {
             {
               text: '가루와 잔 사이에 금속 망 하나뿐이라 커피 기름이 함께 넘어옵니다. 이 기름에는 카페스톨 같은 디테르펜이 들어 있는데, 하버드 공중보건대학원의 Nutrition Source는 이것이 LDL 콜레스테롤을 높일 수 있고 필터 커피에는 거의 없다고 설명합니다. 신경이 쓰인다면 다 우린 커피를 종이 필터에 한 번 더 거르면 됩니다. 대신 묵직함도 일부 사라집니다.',
               sources: ['harvard-coffee'],
+            },
+          ],
+        },
+        {
+          id: 'milan-patent',
+          heading: '밀라노에서 온 프렌치프레스 특허',
+          body: [
+            {
+              text: '오늘날의 프렌치프레스와 닮은 추출기의 1931년 미국 특허에는 밀라노의 우고 파올리니가 발명자로 올라 있습니다. 스프링으로 누름 필터를 용기 안쪽 벽에 밀착시키는 구조였습니다.',
+              sources: ['patent-paolini'],
             },
           ],
         },

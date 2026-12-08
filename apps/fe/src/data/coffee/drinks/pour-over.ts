@@ -55,6 +55,16 @@ const pourOver: CoffeeDrink = {
             },
           ],
         },
+        {
+          id: 'school-notebook',
+          heading: 'How paper from her son’s school notebook became a coffee filter',
+          body: [
+            {
+              text: 'Melitta Bentz loved coffee, but the grounds left in her cup and its bitter taste bothered her. Looking for a way to improve it, she found an answer in her son’s school notebook: blotting paper. In 1908, she punched holes in the bottom of a brass pot, lined it with the paper, and filtered her coffee through it. Paper used to absorb ink had found a new job: catching coffee grounds.',
+              sources: ['melitta-invention'],
+            },
+          ],
+        },
       ],
     },
     ko: {
@@ -64,7 +74,7 @@ const pourOver: CoffeeDrink = {
       description:
         '푸어오버, 곧 핸드드립은 분쇄한 원두 위에 뜨거운 물을 손으로 부어 내리는 필터 커피입니다. 프렌치프레스와의 차이와 종이 필터의 역사를 정리했습니다.',
       summary:
-        '푸어오버는 손으로 내리는 필터 커피입니다. 필터에 담은 원두 가루 위로 뜨거운 물을 천천히 부으면, 커피가 중력으로 걸러져 잔이나 서버로 떨어집니다. 한국과 일본에서는 보통 핸드드립이라고 부릅니다. 필터가 가루와 기름 성분 대부분을 걸러 내기 때문에 맛이 가볍고 깔끔합니다.',
+        '푸어오버는 필터에 담은 원두 가루 위로 뜨거운 물을 천천히 부어 내리는 커피입니다. 물이 원두층과 필터를 지나 잔이나 서버로 떨어집니다. 한국과 일본에서는 보통 핸드드립이라고 부르며, 맛이 가볍고 깔끔한 편입니다.',
       line: '필터에 담은 원두 가루 위로 뜨거운 물을 손으로 부어 잔으로 떨어뜨리는 방식.',
       facts: [
         { label: '재료', value: '원두와 물, 필터로 거름' },
@@ -75,10 +85,10 @@ const pourOver: CoffeeDrink = {
       sections: [
         {
           id: 'paper-filter',
-          heading: '커피 필터는 누가 만들었나',
+          heading: '종이 커피 필터는 누가 만들었나',
           body: [
             {
-              text: '1908년 6월 20일, 드레스덴의 주부 멜리타 벤츠가 베를린 제국특허청에 커피 필터를 등록했습니다. 바닥이 둥글고 비스듬한 구멍을 낸 컵에 종이를 깐 형태였습니다. 독일 특허상표청은 그 전까지 커피를 대개 가루가 가라앉기를 기다리거나 체로 걸러 마셨고, 그래서 잔에 가루와 텁텁한 뒷맛이 남았다고 설명합니다.',
+              text: '1908년 6월 20일, 드레스덴의 멜리타 벤츠가 베를린 제국특허청에 종이를 사용하는 커피 필터를 등록했습니다. 독일 특허상표청에 따르면, 그전에는 커피 가루가 가라앉기를 기다리거나 체로 걸러 마시는 방식이 흔했습니다. 종이 필터는 잔에 남는 가루를 줄이는 해법이었습니다.',
               sources: ['dpma-melitta'],
             },
             {
@@ -92,7 +102,7 @@ const pourOver: CoffeeDrink = {
           heading: '프렌치프레스와 무엇이 다른가',
           body: [
             {
-              text: '차이는 필터에 있습니다. 프렌치프레스는 가루를 물에 담가 우린 뒤 금속 망으로 거르기 때문에 미세한 입자와 커피 기름이 잔에 들어옵니다. 종이 필터는 둘 다 걸러 냅니다. 하버드 공중보건대학원의 Nutrition Source는 거르지 않은 커피에 LDL 콜레스테롤을 높일 수 있는 디테르펜이 들어 있고, 필터 커피에는 거의 없다고 설명합니다.',
+              text: '가장 큰 차이는 필터입니다. 프렌치프레스는 원두 가루를 물에 담가 우린 뒤 금속 망으로 거릅니다. 미세한 가루와 기름 성분이 잔에 남아 묵직한 질감을 냅니다. 종이 필터는 이를 걸러 더 깔끔한 질감을 만듭니다. 하버드의 Nutrition Source는 종이로 거른 커피에는 디테르펜이 거의 없다고 설명합니다. 디테르펜은 거르지 않은 커피에 들어 있는 성분으로, LDL 콜레스테롤을 높일 수 있습니다.',
               sources: ['harvard-coffee'],
             },
           ],
@@ -102,7 +112,17 @@ const pourOver: CoffeeDrink = {
           heading: '카페 메뉴의 ‘핸드드립’은 무엇을 뜻하나',
           body: [
             {
-              text: '대개 주문을 받은 뒤 한 잔씩 부어 내리는 커피이고, 메뉴에 있는 원두 가운데 하나를 고르는 경우가 많습니다. 에스프레소 음료보다 몇 분 더 걸리지만, 한 가지 원두의 맛을 가장 그대로 느낄 수 있는 방법입니다.',
+              text: '대개 주문을 받은 뒤 한 잔씩 부어 내리는 커피를 뜻합니다. 메뉴에 있는 원두 가운데 하나를 고르는 경우가 많습니다. 에스프레소 음료보다 몇 분 더 걸리지만, 고른 원두의 향과 맛을 천천히 살펴보기 좋습니다.',
+            },
+          ],
+        },
+        {
+          id: 'school-notebook',
+          heading: '아들의 공책이 커피 필터가 되기까지',
+          body: [
+            {
+              text: '커피를 즐겨 마시던 멜리타 벤츠는 잔에 남는 가루와 쓴맛을 줄일 방법을 고민했습니다. 결국 찾은 것은 아들의 학교 공책에 있던 흡묵지, 곧 잉크를 흡수하는 종이였습니다. 멜리타는 황동 용기 바닥에 구멍을 뚫고 그 안에 흡묵지를 깔아 커피를 걸렀습니다. 잉크를 흡수하던 종이가 커피 가루를 붙잡는 일을 맡게 된 셈입니다.',
+              sources: ['melitta-invention'],
             },
           ],
         },

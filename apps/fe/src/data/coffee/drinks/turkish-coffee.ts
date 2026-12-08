@@ -53,6 +53,16 @@ const turkishCoffee: CoffeeDrink = {
             },
           ],
         },
+        {
+          id: 'reading-the-grounds',
+          heading: 'Reading the grounds at the bottom of the cup',
+          body: [
+            {
+              text: 'In Turkish coffee culture, the grounds left behind after the last sip can become part of a fortune-telling ritual. The shapes they leave in the cup are read as clues about what might come next.',
+              sources: ['unesco-turkish'],
+            },
+          ],
+        },
       ],
     },
     ko: {
@@ -99,6 +109,16 @@ const turkishCoffee: CoffeeDrink = {
             },
             {
               text: '오스만 시대에 남편이 커피를 대 주지 않으면 아내가 이혼할 수 있었다는 이야기가 온라인에 널리 퍼져 있지만, 이를 뒷받침하는 1차 자료는 찾지 못했습니다.',
+            },
+          ],
+        },
+        {
+          id: 'reading-the-grounds',
+          heading: '빈 잔에 남은 커피 가루로 보는 점',
+          body: [
+            {
+              text: '터키 커피 문화에서는 커피를 다 마신 뒤에도 잔을 살펴봅니다. 잔에 남은 커피 가루의 모양을 읽어 앞으로 어떤 일이 생길지 점을 보는 풍습이 있습니다.',
+              sources: ['unesco-turkish'],
             },
           ],
         },

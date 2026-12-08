@@ -3,8 +3,11 @@ import { ArrowRight } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import type { Locale } from '@/data/coffee/types';
 import { getAllCategories, getAllDrinks, getDrinkBySlug, getDrinksByCategory, getLastReviewed } from '@/data/coffee';
-import { datedEvents, milkRows, milkSources } from '@/data/coffee/guide';
+import { datedEvents, milkDrinks, milkSources } from '@/data/coffee/guide';
 import MapPrompt from './MapPrompt';
+import BrewingMethods from './BrewingMethods';
+import DatedTimeline from './DatedTimeline';
+import MilkComparison from './MilkComparison';
 import { DrinkList, SourceNote, TEXT_LINK, formatDay } from './GuideParts';
 
 const H2 = 'font-display text-3xl leading-tight text-ink-primary sm:text-4xl';
@@ -43,20 +46,25 @@ export default async function CoffeeGuide({ locale }: { locale: string }) {
 
       {categories.map(category => {
         const copy = category.content[loc];
+        const isBrewing = category.id === 'brewing';
         return (
           <section
             key={category.id}
             id={category.id}
             aria-labelledby={`${category.id}-heading`}
-            className="scroll-mt-[calc(var(--nav-h)+2rem)] border-t border-edge-rule pt-10 pb-14 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] lg:gap-x-16"
+            className={`scroll-mt-[calc(var(--nav-h)+2rem)] border-t border-edge-rule pt-10 pb-14 ${isBrewing ? '' : 'lg:grid lg:grid-cols-2 lg:gap-x-16'}`}
           >
-            <div className="mb-6 lg:mb-0">
+            <div className={isBrewing ? 'mb-6' : 'mb-6 lg:mb-0'}>
               <h2 id={`${category.id}-heading`} className={H2}>
                 {copy.name}
               </h2>
               <p className="mt-3 max-w-[40ch] leading-relaxed text-ink-secondary">{copy.definition}</p>
             </div>
-            <DrinkList drinks={getDrinksByCategory(category.id)} locale={locale} />
+            {isBrewing ? (
+              <BrewingMethods drinks={getDrinksByCategory(category.id)} locale={locale} />
+            ) : (
+              <DrinkList drinks={getDrinksByCategory(category.id)} locale={locale} />
+            )}
           </section>
         );
       })}
@@ -66,49 +74,39 @@ export default async function CoffeeGuide({ locale }: { locale: string }) {
           {t('compareHeading')}
         </h2>
         <p className="mt-3 max-w-[62ch] leading-relaxed text-ink-secondary">{t('compareIntro')}</p>
-        <div className="mt-6 overflow-x-auto">
-          <table className="w-full min-w-[36rem] border-collapse text-left">
-            <thead>
-              <tr className="border-b border-edge-rule">
-                {[t('compareDrink'), t('compareMilk'), t('compareFoam')].map(label => (
-                  <th key={label} scope="col" className="landing-micro py-3 pr-6 font-semibold text-ink-secondary">
-                    {label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {milkRows.map(row => (
-                <tr key={row.slug} className="border-b border-edge-rule align-top">
-                  <th scope="row" className="py-4 pr-6 font-semibold">
-                    <Link href={drinkHref(row.slug)} className={TEXT_LINK}>
-                      {nameOf(row.slug)}
-                    </Link>
-                  </th>
-                  <td className="py-4 pr-6 text-ink-primary">{row.content[loc].milk}</td>
-                  <td className="py-4 text-ink-primary">{row.content[loc].foam}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <MilkComparison
+          drinks={milkDrinks.map(drink => ({
+            ...drink,
+            name: nameOf(drink.slug),
+            href: drinkHref(drink.slug),
+          }))}
+          labels={{
+            espresso: t('compareEspresso'),
+            milk: t('compareMilk'),
+            foam: t('compareFoam'),
+            thin: t('compareThinFoam'),
+            previous: t('comparePrevious'),
+            next: t('compareNext'),
+          }}
+        />
         <p className="mt-3 text-sm text-ink-secondary">{t('compareNote')}</p>
         <SourceNote ids={milkSources} label={t('sources')} />
       </section>
 
-      <section id="dates" aria-labelledby="dates-heading" className="scroll-mt-[calc(var(--nav-h)+2rem)] border-t border-edge-rule pt-10 pb-14">
+      <section id="dates" aria-labelledby="dates-heading" className="relative scroll-mt-[calc(var(--nav-h)+2rem)] border-t border-edge-rule pt-10">
         <h2 id="dates-heading" className={H2}>
           {t('datesHeading')}
         </h2>
         <p className="mt-3 max-w-[62ch] leading-relaxed text-ink-secondary">{t('datesIntro')}</p>
-        <ol className="mt-6 border-b border-edge-rule">
-          {datedEvents.map(event => (
-            <li
-              key={`${event.when.en}-${event.slug}`}
-              className="grid gap-x-6 gap-y-1 border-t border-edge-rule py-4 sm:grid-cols-[9rem_1fr]"
-            >
-              <span className="font-semibold tabular-nums text-ink-primary">{event.when[loc]}</span>
-              <div>
+        <DatedTimeline
+          instructions={t('datesTimelineInstructions')}
+          previousLabel={t('datesTimelinePrevious')}
+          nextLabel={t('datesTimelineNext')}
+          events={datedEvents.map(event => ({
+            year: event.timelineYear,
+            label: event.when[loc],
+            details: (
+              <>
                 <p className="leading-relaxed text-ink-primary">
                   {event.text[loc]}{' '}
                   <Link href={drinkHref(event.slug)} className={`${TEXT_LINK} whitespace-nowrap font-semibold`}>
@@ -120,10 +118,10 @@ export default async function CoffeeGuide({ locale }: { locale: string }) {
                   label={event.sources.length > 1 ? t('sources') : t('source')}
                   className="mt-1"
                 />
-              </div>
-            </li>
-          ))}
-        </ol>
+              </>
+            ),
+          }))}
+        />
       </section>
 
       <section aria-labelledby="method-heading" className="border-t border-edge-rule pt-10">
