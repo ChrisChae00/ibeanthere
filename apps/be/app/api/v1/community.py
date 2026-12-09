@@ -31,6 +31,9 @@ router = APIRouter(prefix="/community", tags=["community"])
 # Votes API
 # =========================================================
 
+# Bean drops at one cafe that make the author a returning customer there.
+RETURN_DROPS = 2
+
 def _visible_log(supabase: Client, visit_id: str, user_id: str) -> None:
     """404 unless the log is one the feed would show; 400 on your own."""
     try:
@@ -284,6 +287,18 @@ async def get_community_feed(
         cafes = supabase.table("cafes").select("id, name, slug").in_("id", list({r["cafe_id"] for r in rows})).execute()
         cafe_by_id = {c["id"]: c for c in cafes.data or []}
 
+        # Returning = the author has dropped a bean here more than once. Skipped for
+        # anonymous logs: "came back to this cafe" narrows down who wrote it.
+        returned = set()
+        if author_ids:
+            # A label, not content: if this read fails the feed still loads, just unmarked.
+            try:
+                beans = supabase.table("cafe_beans").select("user_id, cafe_id").in_("user_id", author_ids) \
+                    .in_("cafe_id", list(cafe_by_id)).gte("drop_count", RETURN_DROPS).execute()
+                returned = {(b["user_id"], b["cafe_id"]) for b in beans.data or []}
+            except Exception:
+                logger.warning("Feed returning-customer lookup failed; showing no labels", exc_info=True)
+
         my_votes = {}
         if current_user is not None:
             downs = supabase.table("visit_downvotes").select("visit_id").eq("user_id", current_user.id) \
@@ -307,6 +322,7 @@ async def get_community_feed(
                 "author_username": None if anon else author.get("username"),
                 "author_avatar_url": None if anon else author.get("avatar_url"),
                 "my_vote": my_votes.get(r["id"]),
+                "author_returned": not anon and (r["user_id"], r["cafe_id"]) in returned,
             })))
         return FeedResponse(items=items, next_cursor=next_cursor)
     except HTTPException:

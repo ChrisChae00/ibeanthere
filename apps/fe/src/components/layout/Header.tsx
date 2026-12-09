@@ -24,13 +24,11 @@ export default function Header({
 
   /*
     The active link cannot be marked with the brand colour - Morning Coffee's
-    brown lands at 1.2:1 on the scrim - so the two are told apart by opacity of
-    the same light ink instead.
+    brown lands at 1.2:1 on the scrim - so it takes the hover's own light fill at
+    rest instead (`.nav-pill[aria-current]` in globals.css), and says so to a
+    screen reader with `aria-current`.
   */
-  const navStateClass = (active: boolean) =>
-    active
-      ? 'text-ink-on-media'
-      : 'text-ink-on-media hover:text-ink-on-media';
+  const current = (href: string) => (isActive(href) ? ('page' as const) : undefined);
 
   /*
     `nav-pill` carries the hover treatment: a filled, glowing pill behind the
@@ -42,8 +40,8 @@ export default function Header({
     little air that the pills read as a second bar rather than as buttons. The
     hamburger below `xl` keeps its 44.
   */
-  const navLinkClass = (href: string) =>
-    `nav-pill font-medium h-10 px-3 flex items-center whitespace-nowrap text-sm ${navStateClass(isActive(href))}`;
+  const navLinkClass =
+    'nav-pill font-medium h-10 px-3 flex items-center whitespace-nowrap text-sm text-ink-on-media';
 
   /*
     One treatment everywhere, not two. The bar used to swap to the theme's own
@@ -84,28 +82,32 @@ export default function Header({
           <nav className="hidden xl:flex items-center gap-1 ml-6 shrink-0">
             <Link
               href={`/${locale}/discover/explore-map`}
-              className={navLinkClass(`/${locale}/discover/explore-map`)}
+              aria-current={current(`/${locale}/discover/explore-map`)}
+              className={navLinkClass}
             >
               {t('explore_map')}
             </Link>
 
             <Link
               href={`/${locale}/discover/dropbean`}
-              className={navLinkClass(`/${locale}/discover/dropbean`)}
+              aria-current={current(`/${locale}/discover/dropbean`)}
+              className={navLinkClass}
             >
               {t('dropbean')}
             </Link>
 
             <Link
               href={`/${locale}/discover/register-cafe`}
-              className={navLinkClass(`/${locale}/discover/register-cafe`)}
+              aria-current={current(`/${locale}/discover/register-cafe`)}
+              className={navLinkClass}
             >
               {t('register_cafe')}
             </Link>
 
             <Link
               href={`/${locale}/community`}
-              className={navLinkClass(`/${locale}/community`)}
+              aria-current={current(`/${locale}/community`)}
+              className={navLinkClass}
             >
               {t('community')}
             </Link>
@@ -118,7 +120,8 @@ export default function Header({
             */}
             <Link
               href={`/${locale}/learn/coffee`}
-              className={navLinkClass(`/${locale}/learn`)}
+              aria-current={current(`/${locale}/learn/coffee`)}
+              className={navLinkClass}
             >
               {t('learn')}
             </Link>

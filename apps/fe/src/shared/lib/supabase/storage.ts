@@ -105,7 +105,8 @@ export async function uploadCafeImage(file: File): Promise<string> {
   const { data, error } = await supabase.storage
     .from(CAFE_IMAGES_BUCKET)
     .upload(filePath, file, {
-      cacheControl: '3600',
+      // Random names are never overwritten, so browsers and the CDN can keep them for a year.
+      cacheControl: '31536000',
       upsert: false,
       contentType: file.type,
     });

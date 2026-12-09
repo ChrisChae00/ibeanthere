@@ -20,8 +20,14 @@ export default async function Footer({ locale }: { locale: string }) {
   const t = await getTranslations({ locale, namespace: 'footer' });
   const commonT = await getTranslations({ locale, namespace: 'common' });
 
+  /*
+    Full-strength ink, not a dimmed one: at 70% the links measured 3.4:1 on the band
+    and the small print 2.7:1. Hover underlines instead of brightening, since there
+    is no brighter step left. Matcha Latte's band stays at 3.37:1, the on-brand
+    exception design-language.md records.
+  */
   const linkClass =
-    'text-ink-on-brand/70 hover:text-ink-on-brand transition-colors whitespace-nowrap';
+    'text-ink-on-brand underline-offset-4 decoration-1 hover:underline active:underline whitespace-nowrap';
 
   return (
     <footer className="bg-brand text-ink-on-brand px-safe pb-[env(safe-area-inset-bottom)]">
@@ -69,8 +75,8 @@ export default async function Footer({ locale }: { locale: string }) {
               credit are the same kind of statement and were reading as a stack of
               increasingly faint asides.
             */}
-            <p className="text-ink-on-brand/55">
-              © 2026 {commonT('app_name')}. All rights reserved.
+            <p className="text-ink-on-brand">
+              {t('copyright', { year: '2026', app: commonT('app_name') })}
               <span aria-hidden className="mx-2">
                 ·
               </span>

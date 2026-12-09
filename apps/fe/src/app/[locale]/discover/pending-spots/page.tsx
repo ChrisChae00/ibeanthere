@@ -8,7 +8,8 @@ import { getPendingCafes } from '@/lib/api/cafes';
 import { CafeSearchResponse } from '@/types/api';
 import { LoadingSpinner } from '@/shared/ui';
 import { PlusIcon } from '@/components/ui';
-import { Coffee, MapPin } from 'lucide-react';
+import { Coffee } from 'lucide-react';
+import { LocationIcon } from '@/shared/ui';
 import { useLocation } from '@/hooks/useLocation';
 import { calculateDistance } from '@/lib/utils/checkIn';
 
@@ -224,7 +225,7 @@ export default function PendingSpotsPage() {
                       </span>
                       {cafe.distance !== undefined && (
                         <span className="flex items-center gap-1 text-xs font-medium text-ink-secondary">
-                          <MapPin size={12} />
+                          <LocationIcon size={12} />
                           {formatDistance(cafe.distance)}
                         </span>
                       )}

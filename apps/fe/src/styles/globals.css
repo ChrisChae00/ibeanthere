@@ -510,7 +510,9 @@
     strongest state in the group read as a hover of the weakest.
   */
   .control-flat.is-active:hover:not(:disabled),
-  .control-flat.is-active:active:not(:disabled) {
+  .control-flat.is-active:active:not(:disabled),
+  .control-flat[aria-pressed='true']:hover:not(:disabled),
+  .control-flat[aria-pressed='true']:active:not(:disabled) {
     background-color: var(--brand);
     border-color: var(--brand);
     color: var(--ink-on-brand);
@@ -763,6 +765,14 @@
     setting it here would win over `.nav-over-media` and put an invisible brown
     glow on the photo.
   */
+  /*
+    The section you are in: the hover's fill held at rest, without its glow, so the
+    pointer still reads as something extra when it lands on the current item.
+  */
+  .nav-pill[aria-current='page'] {
+    background: var(--nav-hover-fill, color-mix(in srgb, var(--brand) 12%, transparent));
+  }
+
   .nav-pill:hover,
   .nav-pill:active,
   .nav-pill[data-popup-open] {

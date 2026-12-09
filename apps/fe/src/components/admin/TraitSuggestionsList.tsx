@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ExternalLink, MapPin } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
+import { LocationIcon } from '@/shared/ui';
 import { TraitSuggestion } from '@/types/api';
 import { approveTraitSuggestion, getTraitSuggestions, rejectTraitSuggestion } from '@/lib/api/cafes';
 import { deleteCafe } from '@/lib/api/admin';
@@ -212,7 +213,7 @@ export default function TraitSuggestionsList() {
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 landing-micro text-textSecondary hover:text-text"
                         >
-                          <MapPin size={12} />
+                          <LocationIcon size={12} />
                           {t('seed_open_map')}
                         </a>
                       )}

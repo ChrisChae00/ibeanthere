@@ -82,8 +82,9 @@ export default async function LocaleLayout({
       </head>
       <body className="h-full flex flex-col" suppressHydrationWarning>
         <ThemeProvider>
-          <ToastProvider>
-            <NextIntlClientProvider locale={locale} messages={messages}>
+          {/* Intl outside the toasts: a toast names its own close button in the reader's language. */}
+          <NextIntlClientProvider locale={locale} messages={messages}>
+            <ToastProvider>
               <ClientProviders>
                 <AuthWatcher />
                 <div aria-hidden className="status-tint" />
@@ -93,8 +94,8 @@ export default async function LocaleLayout({
                 </main>
                 <Footer locale={locale} />
               </ClientProviders>
-            </NextIntlClientProvider>
-          </ToastProvider>
+            </ToastProvider>
+          </NextIntlClientProvider>
         </ThemeProvider>
       </body>
     </html>

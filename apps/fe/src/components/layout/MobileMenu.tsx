@@ -132,7 +132,7 @@ export default function MobileMenu({ locale }: { locale: string }) {
           <nav className="scrollbar-quiet flex-1 overflow-y-auto px-2 py-2">
             <Section label={t('discover')}>
               {discoverItems.map(({ href, label }) => (
-                <Dialog.Close key={href} nativeButton={false} render={<Link href={href} className={rowClass(href)} />}>
+                <Dialog.Close key={href} nativeButton={false} render={<Link href={href} className={rowClass(href)} aria-current={isActive(href) ? 'page' : undefined} />}>
                   {label}
                 </Dialog.Close>
               ))}
@@ -163,7 +163,7 @@ export default function MobileMenu({ locale }: { locale: string }) {
                   </div>
 
                   {accountItems.map(({ href, label }) => (
-                    <Dialog.Close key={href} nativeButton={false} render={<Link href={href} className={rowClass(href)} />}>
+                    <Dialog.Close key={href} nativeButton={false} render={<Link href={href} className={rowClass(href)} aria-current={isActive(href) ? 'page' : undefined} />}>
                       {label}
                     </Dialog.Close>
                   ))}

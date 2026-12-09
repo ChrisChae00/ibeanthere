@@ -37,7 +37,7 @@ export function FooterShareButton() {
   return (
     <button
       onClick={handleShare}
-      className="text-ink-on-brand/70 hover:text-ink-on-brand transition-colors whitespace-nowrap"
+      className="text-ink-on-brand underline-offset-4 decoration-1 hover:underline active:underline whitespace-nowrap"
     >
       {t('share')}
     </button>
@@ -55,7 +55,7 @@ export function FooterHomescreenLink() {
       <button
         onClick={() => setIsOpen((v) => !v)}
         aria-expanded={isOpen}
-        className="text-ink-on-brand/70 underline underline-offset-2 hover:text-ink-on-brand transition-colors"
+        className="text-ink-on-brand underline underline-offset-2 hover:decoration-2 active:decoration-2"
       >
         {t('homescreen_link')}
       </button>

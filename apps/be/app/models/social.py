@@ -91,6 +91,7 @@ class FeedLog(CafeLogPublicResponse):
     created_at: datetime
     upvote_count: int = 0
     my_vote: Optional[Literal["up", "down"]] = None
+    author_returned: bool = False
 
 
 class FeedResponse(BaseModel):
