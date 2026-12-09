@@ -1019,7 +1019,7 @@
       "visibility_private": "Private",
       "visibility_private_note": "Only you can see this.",
       "visibility_public": "Public",
-      "visibility_public_note": "Shown on the cafe page with your name.",
+      "visibility_public_note": "Shown on the cafe page and in the feed with your name. If you have dropped a bean here twice or more, it is marked as a returning visit.",
       "want_again": "Would you again?",
       "want_again_no": "No",
       "want_again_no_label": "Wouldn't go back",
@@ -1210,7 +1210,7 @@
       },
       "public_info": {
         "title": "3. Public Information",
-        "content": "Certain information you provide is public by default. Your username is always publicly visible and searchable. Content you post, such as cafe reviews, ratings, photos, and comments, are available to the public by default. We recommend that you do not use your real name as your username if you wish to remain anonymous. Any information disclosed in public areas becomes public information, and you should exercise caution before sharing."
+        "content": "Certain information you provide is public by default. Your username is always publicly visible and searchable. Content you post, such as cafe reviews, ratings, photos, and comments, are available to the public by default. We recommend that you do not use your real name as your username if you wish to remain anonymous. Any information disclosed in public areas becomes public information, and you should exercise caution before sharing. When a public log carries your name, it also shows whether you have dropped a bean at that cafe two or more times, as a returning customer label. Anonymous and private logs never show it."
       },
       "use": {
         "title": "4. How Information Is Used",
