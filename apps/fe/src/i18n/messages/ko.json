@@ -394,7 +394,8 @@
     "logout_confirm_title": "로그아웃할까요?",
     "logout_confirm_body": "이 기기에서 로그아웃됩니다. 기록과 원두는 그대로 남아 있어요.",
     "logout_confirm_cta": "로그아웃",
-    "cancel": "취소"
+    "cancel": "취소",
+    "redirecting": "돌아가는 중이에요…"
   },
   "map": {
     "loading": "지도 로딩 중...",

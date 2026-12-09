@@ -8,7 +8,7 @@ type OAuthProvider = 'google' | 'facebook';
 interface UseOAuthSignInReturn {
   isLoading: boolean;
   error: string;
-  signInWithOAuth: (provider: OAuthProvider, locale: string, collectionToken?: string) => Promise<void>;
+  signInWithOAuth: (provider: OAuthProvider, locale: string, collectionToken?: string, nextPath?: string) => Promise<void>;
   clearError: () => void;
 }
 
@@ -22,7 +22,7 @@ export function useOAuthSignIn(): UseOAuthSignInReturn {
   const supabase = createClient();
   const { translateError } = useErrorTranslator();
 
-  const signInWithOAuth = async (provider: OAuthProvider, locale: string, collectionToken?: string) => {
+  const signInWithOAuth = async (provider: OAuthProvider, locale: string, collectionToken?: string, nextPath?: string) => {
     setIsLoading(true);
     setError('');
 
@@ -37,6 +37,9 @@ export function useOAuthSignIn(): UseOAuthSignInReturn {
       sessionStorage.setItem('oauth_redirect_locale', locale);
       if (collectionToken) sessionStorage.setItem('oauth_collection_token', collectionToken);
       else sessionStorage.removeItem('oauth_collection_token');
+      // Same channel for the return path; the redirect page validates it again on read.
+      if (nextPath) sessionStorage.setItem('oauth_next_path', nextPath);
+      else sessionStorage.removeItem('oauth_next_path');
       
       const redirectTo = `${origin}/auth/callback`;
       

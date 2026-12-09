@@ -394,7 +394,8 @@
     "logout_confirm_title": "Log out?",
     "logout_confirm_body": "You will be signed out on this device. Your logs and beans stay where they are.",
     "logout_confirm_cta": "Log Out",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "redirecting": "Taking you back…"
   },
   "map": {
     "loading": "Loading map...",

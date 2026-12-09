@@ -21,9 +21,11 @@ const FIELD = 'rounded-full pl-5';
 interface LoginFormProps {
   locale: string;
   collectionToken?: string;
+  /** Already validated by `safeNextPath`; a shared collection still wins over it. */
+  nextPath?: string;
 }
 
-export function LoginForm({ locale, collectionToken }: LoginFormProps) {
+export function LoginForm({ locale, collectionToken, nextPath }: LoginFormProps) {
   const t = useTranslations('auth');
   const tErrors = useTranslations('errors');
   const [email, setEmail] = useState('');
@@ -71,8 +73,8 @@ export function LoginForm({ locale, collectionToken }: LoginFormProps) {
           localStorage.removeItem('rememberMe');
         }
         
-        // Return to the shared collection when sign-in started there.
-        window.location.href = collectionToken ? `/${locale}/shared/${collectionToken}` : `/${locale}`;
+        // Return to the shared collection, or the page that asked, when sign-in started there.
+        window.location.href = collectionToken ? `/${locale}/shared/${collectionToken}` : (nextPath ?? `/${locale}`);
       }
     } catch (err) {
       setError(tErrors('unknown'));
@@ -82,7 +84,7 @@ export function LoginForm({ locale, collectionToken }: LoginFormProps) {
   };
 
   const handleGoogleSignIn = () => {
-    signInWithOAuth('google', locale, collectionToken);
+    signInWithOAuth('google', locale, collectionToken, nextPath);
   };
 
 
