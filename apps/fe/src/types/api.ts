@@ -205,6 +205,8 @@ export interface FeedLog extends Omit<CoffeeLog, 'user_id' | 'is_public' | 'anon
   created_at: string;
   upvote_count: number;
   my_vote: VoteKind | null;
+  /** The author has dropped a bean at this cafe more than once. Always false on anonymous logs. */
+  author_returned: boolean;
 }
 
 export interface FeedResponse {

@@ -213,6 +213,19 @@ class FeedTests(unittest.TestCase):
         self.assertEqual(item["author_display_name"], "Anonymous")
         self.assertEqual(item["cafe_name"], "Cafe One")
 
+    def test_feed_marks_returning_authors_but_never_anonymous_ones(self):
+        beans = [{"user_id": "u-a", "cafe_id": "c1"}]
+        c, db = client(self, {**BASE, "cafe_beans": beans})
+        self.assertTrue(c.get("/api/v1/community/feed").json()["items"][0]["author_returned"])
+        self.assertIn(("gte", "drop_count", community_api.RETURN_DROPS), db.queries_on("cafe_beans")[0].filters)
+
+        c, _ = client(self, {**BASE, "cafe_beans": beans, "cafe_visits": [log(1, anonymous=True)]})
+        self.assertFalse(c.get("/api/v1/community/feed").json()["items"][0]["author_returned"])
+
+    def test_feed_returning_is_per_cafe(self):
+        c, _ = client(self, {**BASE, "cafe_beans": [{"user_id": "u-a", "cafe_id": "c-other"}]})
+        self.assertFalse(c.get("/api/v1/community/feed").json()["items"][0]["author_returned"])
+
     def test_feed_next_cursor_none_on_last_page(self):
         c, _ = client(self, {**BASE, "cafe_visits": [log(1), log(2)]})
         r = c.get("/api/v1/community/feed?page_size=2")

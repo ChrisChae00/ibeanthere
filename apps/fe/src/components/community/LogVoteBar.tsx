@@ -8,6 +8,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/contexts/ToastContext';
 import { ApiError } from '@/lib/api/client';
 import { clearVote, voteLog } from '@/lib/api/community';
+import { signInHref } from '@/lib/utils/nextPath';
 import type { DownvoteReason, FeedLog, VoteKind } from '@/types/api';
 import DownvoteModal from './DownvoteModal';
 
@@ -21,8 +22,13 @@ interface LogVoteBarProps {
 // Must match the backend's own-log detail in community.py.
 const OWN_LOG_DETAIL = 'Cannot vote on your own log';
 
+/*
+  36px of visible pill, 44px of target: the band above and below restores the touch
+  size without inflating the control, the same way CAFE_ACTION_CLASS does. The pair
+  sits 16px apart so the two bands never meet and a thumb cannot land on both.
+*/
 const btn =
-  'inline-flex items-center gap-1.5 rounded-full border border-edge-rule px-3 py-1.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50';
+  "control-flat relative inline-flex h-9 items-center gap-1.5 rounded-(--radius-pill) px-3 text-sm disabled:cursor-not-allowed disabled:opacity-50 before:absolute before:-inset-1 before:content-['']";
 
 export default function LogVoteBar({ log, isOwn, onReport }: LogVoteBarProps) {
   const t = useTranslations('community');
@@ -54,7 +60,7 @@ export default function LogVoteBar({ log, isOwn, onReport }: LogVoteBarProps) {
     } catch (err) {
       setVote(prev);
       if (err instanceof ApiError && (err.status === 401 || (err.status === 403 && !user))) {
-        router.push(`/${locale}/signin`);
+        promptSignIn();
       } else if (err instanceof ApiError && err.status === 400 && err.message === OWN_LOG_DETAIL) {
         showToast(t('own_log'), 'error');
       } else if (err instanceof ApiError && err.status === 404) {
@@ -69,10 +75,21 @@ export default function LogVoteBar({ log, isOwn, onReport }: LogVoteBarProps) {
     }
   };
 
+  /*
+    Said, not done: a tap that silently swapped the page for a sign-in form read as
+    the vote button being broken. The toast names why and offers the way, and the
+    sign-in page brings the reader back here afterwards.
+  */
+  const promptSignIn = () =>
+    showToast(t('vote_signin'), 'info', 6000, {
+      label: t('sign_in'),
+      onClick: () => router.push(signInHref(locale)),
+    });
+
   const requireUser = () => {
     if (authLoading) return false;
     if (user) return true;
-    router.push(`/${locale}/signin`);
+    promptSignIn();
     return false;
   };
 
@@ -102,19 +119,36 @@ export default function LogVoteBar({ log, isOwn, onReport }: LogVoteBarProps) {
     if (ok) setModalOpen(false);
   };
 
-  const disabled = isOwn || busy || authLoading;
-  const title = isOwn ? t('own_log') : undefined;
+  /*
+    Your own log shows its count and says whose it is. Two greyed buttons with the
+    reason in a tooltip told a phone, which has no hover, nothing at all.
+  */
+  if (isOwn) {
+    return (
+      <div className="flex items-center gap-3 text-ink-secondary">
+        <span className="inline-flex items-center gap-1.5 text-sm">
+          <ThumbsUp className="h-4 w-4" aria-hidden />
+          <span aria-hidden>{vote.count}</span>
+          <span className="sr-only">{t('upvote_count', { count: vote.count })}</span>
+        </span>
+        <span className="landing-micro">{t('your_log')}</span>
+      </div>
+    );
+  }
+
+  const disabled = busy || authLoading;
 
   return (
     <>
-      <div className="flex items-center gap-2">
-        <button type="button" onClick={onUp} disabled={disabled} title={title} aria-pressed={vote.my === 'up'}
-          aria-label={t('vote_up')} className={`${btn} ${vote.my === 'up' ? 'bg-brand text-ink-on-brand' : 'text-ink-secondary hover:text-ink-primary'}`}>
+      <div className="flex items-center gap-4">
+        {/* The count is part of the name, or a screen reader hears "Upvote" and never the number. */}
+        <button type="button" onClick={onUp} disabled={disabled} aria-pressed={vote.my === 'up'}
+          aria-label={t('vote_up_label', { count: vote.count })} className={btn}>
           <ThumbsUp className="h-4 w-4" aria-hidden />
           <span>{vote.count}</span>
         </button>
-        <button type="button" onClick={onDown} disabled={disabled} title={title} aria-pressed={vote.my === 'down'}
-          aria-label={t('vote_down')} className={`${btn} ${vote.my === 'down' ? 'bg-brand text-ink-on-brand' : 'text-ink-secondary hover:text-ink-primary'}`}>
+        <button type="button" onClick={onDown} disabled={disabled} aria-pressed={vote.my === 'down'}
+          aria-label={t('vote_down')} className={btn}>
           <ThumbsDown className="h-4 w-4" aria-hidden />
         </button>
       </div>
