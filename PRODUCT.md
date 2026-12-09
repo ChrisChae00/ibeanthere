@@ -30,8 +30,8 @@ Saving places is already won by Google Maps and Naver. ibeanthere records experi
 ## Operating Context
 
 - Live at https://ibeanthere.app. The map currently covers Kitchener-Waterloo: 39 hand-verified coffee-forward cafes. Expansion beyond KW waits until KW is proven.
-- Logging a cup ("dropping a bean") can happen at the cafe; a purchase logged inside the shop passes a location check. Registering a cafe takes a Google Maps link and a 100m on-site check.
-- Each cafe keeps a bean of its own that grows a stage per visit; five visits make you a regular there.
+- Dropping a bean is an on-site check-in at a cafe. Logging a cup is separate; a purchase logged inside the shop passes a location check. Registering a cafe takes a Google Maps link and a 100m on-site check.
+- Each cafe keeps a bean of its own that grows through five stages at 1, 3, 5, 10 and 15 drops; 3 drops make you a regular there. The feed marks a named public log as a returning customer from 2 drops.
 - Users Feed (Community): all users read public logs with a photo or comment, sorted by latest or by this week's / this month's upvotes, with All and Following tabs. Upvotes are public; downvotes need a reason, stay hidden and never affect ranking. Reading needs no account; voting does.
 - Logs can be public, private, or anonymous. Anonymous logs never reveal their author anywhere, including photo URLs.
 
@@ -49,7 +49,7 @@ Saving places is already won by Google Maps and Naver. ibeanthere records experi
 
 - Name is written lowercase: ibeanthere.
 - Logo: a cup ring that never closes, turning into a coffee bean crease, with a drop that doubles as the dot of the i. One drawing at every size, one flat colour: brand brown on light grounds, cream on dark. Lockups in `docs/brand/`.
-- Core vocabulary: "drop a bean" for logging a visit, "regular" for a cafe you have filled. Upvote is 좋아요 in Korean; downvote is 별로예요.
+- Core vocabulary: "drop a bean" for checking in at a cafe, "regular" for a cafe you keep coming back to. Upvote is 좋아요 in Korean; downvote is 별로예요.
 
 ## Evidence on Hand
 

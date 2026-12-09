@@ -208,7 +208,7 @@ Three shapes, as classes, never re-typed utility strings. Size stays at the call
 Text pills with no icon vocabulary on the bar. The mobile drawer is a real dialog (focus trap, Escape, focus restore) and carries the bar's own structure, not a second one. Menu rows (`menu-item`) sit on the raised surface with a hover and press state.
 
 ### Signature: Growth Bean
-Each cafe keeps a bean that grows a stage per visit, five painted stages from sprout to roasted bean. Fixed art, the same in every theme, never drawn below about 36px.
+Each cafe keeps a bean that grows with bean drops, five painted stages from sprout to roasted bean. Fixed art, the same in every theme, never drawn below about 36px.
 
 ## Do's and Don'ts
 
