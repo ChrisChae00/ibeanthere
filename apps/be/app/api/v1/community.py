@@ -291,9 +291,13 @@ async def get_community_feed(
         # anonymous logs: "came back to this cafe" narrows down who wrote it.
         returned = set()
         if author_ids:
-            beans = supabase.table("cafe_beans").select("user_id, cafe_id").in_("user_id", author_ids) \
-                .in_("cafe_id", list(cafe_by_id)).gte("drop_count", RETURN_DROPS).execute()
-            returned = {(b["user_id"], b["cafe_id"]) for b in beans.data or []}
+            # A label, not content: if this read fails the feed still loads, just unmarked.
+            try:
+                beans = supabase.table("cafe_beans").select("user_id, cafe_id").in_("user_id", author_ids) \
+                    .in_("cafe_id", list(cafe_by_id)).gte("drop_count", RETURN_DROPS).execute()
+                returned = {(b["user_id"], b["cafe_id"]) for b in beans.data or []}
+            except Exception:
+                logger.warning("Feed returning-customer lookup failed; showing no labels", exc_info=True)
 
         my_votes = {}
         if current_user is not None:

@@ -23,7 +23,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const showToast = useCallback((message: string, type: ToastType = 'info', duration = 3000, action?: ToastAction) => {
     const id = Math.random().toString(36).substring(7);
-    setToasts((prev) => [...prev, { id, message, type, duration, action }]);
+    // Same message replaces the old one: action toasts never time out, so repeats would stack.
+    setToasts((prev) => [...prev.filter((t) => t.message !== message), { id, message, type, duration, action }]);
   }, []);
 
   const removeToast = useCallback((id: string) => {

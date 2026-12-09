@@ -36,6 +36,16 @@ class Q(FakeQuery):
         self.filters.append(("is", field, value))
         return self
 
+    def execute(self):
+        # Bean rows honour in/gte so a threshold or per-cafe mistake shows up in the answer.
+        if self.table == "cafe_beans":
+            for op, field, value in self.filters:
+                if op == "in":
+                    self.rows = [r for r in self.rows if r[field] in value]
+                elif op == "gte":
+                    self.rows = [r for r in self.rows if r[field] >= value]
+        return super().execute()
+
 
 class DB(FakeSupabase):
     def table(self, name):
@@ -214,17 +224,42 @@ class FeedTests(unittest.TestCase):
         self.assertEqual(item["cafe_name"], "Cafe One")
 
     def test_feed_marks_returning_authors_but_never_anonymous_ones(self):
-        beans = [{"user_id": "u-a", "cafe_id": "c1"}]
+        beans = [{"user_id": "u-a", "cafe_id": "c1", "drop_count": 2}]
         c, db = client(self, {**BASE, "cafe_beans": beans})
         self.assertTrue(c.get("/api/v1/community/feed").json()["items"][0]["author_returned"])
         self.assertIn(("gte", "drop_count", community_api.RETURN_DROPS), db.queries_on("cafe_beans")[0].filters)
 
-        c, _ = client(self, {**BASE, "cafe_beans": beans, "cafe_visits": [log(1, anonymous=True)]})
+        c, db = client(self, {**BASE, "cafe_beans": beans, "cafe_visits": [log(1, anonymous=True)]})
+        self.assertFalse(c.get("/api/v1/community/feed").json()["items"][0]["author_returned"])
+        self.assertEqual(db.queries_on("cafe_beans"), [])
+
+    def test_feed_returning_never_spills_onto_the_same_authors_anonymous_log(self):
+        beans = [{"user_id": "u-a", "cafe_id": "c1", "drop_count": 5}]
+        visits = [log(1), log(2, anonymous=True)]
+        c, _ = client(self, {**BASE, "cafe_beans": beans, "cafe_visits": visits})
+        items = {i["id"]: i for i in c.get("/api/v1/community/feed").json()["items"]}
+        self.assertTrue(items["v1"]["author_returned"])
+        self.assertFalse(items["v2"]["author_returned"])
+
+    def test_feed_one_drop_is_not_returning(self):
+        c, _ = client(self, {**BASE, "cafe_beans": [{"user_id": "u-a", "cafe_id": "c1", "drop_count": 1}]})
         self.assertFalse(c.get("/api/v1/community/feed").json()["items"][0]["author_returned"])
 
     def test_feed_returning_is_per_cafe(self):
-        c, _ = client(self, {**BASE, "cafe_beans": [{"user_id": "u-a", "cafe_id": "c-other"}]})
+        c, _ = client(self, {**BASE, "cafe_beans": [{"user_id": "u-a", "cafe_id": "c-other", "drop_count": 5}]})
         self.assertFalse(c.get("/api/v1/community/feed").json()["items"][0]["author_returned"])
+
+    def test_feed_survives_a_failed_returning_lookup(self):
+        c, _ = client(self, BASE)
+        real = Q.execute
+        def boom(q):
+            if q.table == "cafe_beans":
+                raise RuntimeError("db down")
+            return real(q)
+        with mock.patch.object(Q, "execute", boom), self.assertLogs(community_api.logger, "WARNING"):
+            r = c.get("/api/v1/community/feed")
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(r.json()["items"][0]["author_returned"])
 
     def test_feed_next_cursor_none_on_last_page(self):
         c, _ = client(self, {**BASE, "cafe_visits": [log(1), log(2)]})

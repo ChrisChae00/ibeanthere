@@ -143,7 +143,8 @@ export default function CoffeeLogCard<L extends CardLog>({ log, onEdit, onDelete
     return price.toString();
   };
 
-  const authorName = log.anonymous ? null : (log.author_display_name || null);
+  // Feed logs have no `anonymous` flag; a missing username is how they say it.
+  const authorName = log.anonymous || !log.author_username ? null : (log.author_display_name || null);
   const photoCount = log.photo_urls?.length ?? 0;
   const photoAlt = (index: number) => {
     const values = { author: authorName ?? '', cafe: cafe?.name ?? '', n: index + 1, total: photoCount };
@@ -306,19 +307,6 @@ export default function CoffeeLogCard<L extends CardLog>({ log, onEdit, onDelete
     </div>
   );
 
-  const cafeLine = cafe && (
-    <p className="flex items-center gap-1.5 text-sm text-ink-secondary">
-      <LocationIcon size={16} strokeWidth={1.75} className="shrink-0" />
-      {cafePath ? (
-        <Link href={cafePath} className="font-medium text-ink-primary underline-offset-4 hover:underline active:underline">
-          {cafe.name}
-        </Link>
-      ) : (
-        <span className="font-medium text-ink-primary">{cafe.name}</span>
-      )}
-    </p>
-  );
-
   const lightbox = photoCount > 0 && (
     <ImageLightbox
       images={log.photo_urls!.map((url, index) => ({ url, alt: photoAlt(index) }))}
@@ -360,8 +348,6 @@ export default function CoffeeLogCard<L extends CardLog>({ log, onEdit, onDelete
       )}
     </div>
   );
-
-  const hasMeta = modeChip || wantAgainEl || tagsEl || priceEl || dessertEl;
 
   // Who wrote it and when, and the owner's edit and delete.
   const authorRow = (
