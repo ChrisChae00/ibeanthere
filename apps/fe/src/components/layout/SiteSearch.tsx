@@ -435,6 +435,11 @@ export function SiteSearchBar({ locale }: { locale: string }) {
 
   return (
     <Autocomplete.Root {...s.rootProps} open={open} onOpenChange={setOpen} openOnInputClick>
+      {/*
+        A darker well than the bar, not a lighter one: on a light 14% wash the placeholder
+        measured 3.9:1 even at full ink. Scrim at 40% under on-media ink at 85% clears
+        4.8:1 in all four themes, over a blown-out hero photo too.
+      */}
       <Autocomplete.InputGroup className="relative flex items-center">
         <Search className="pointer-events-none absolute left-3 h-4 w-4 text-text opacity-75" aria-hidden />
         <Autocomplete.Input
@@ -444,7 +449,7 @@ export function SiteSearchBar({ locale }: { locale: string }) {
           placeholder={t('placeholder')}
           onKeyDown={s.onInputKeyDown}
           onFocus={() => setOpen(true)}
-          className="h-10 w-64 rounded-(--radius-pill) border border-border bg-surface pl-9 pr-3 text-sm text-text placeholder:text-text placeholder:opacity-60 outline-none focus-visible:border-text"
+          className="h-10 w-64 rounded-(--radius-pill) border border-border bg-scrim-media/40 pl-9 pr-3 text-sm text-text placeholder:text-ink-on-media/85 outline-none focus-visible:border-text"
         />
       </Autocomplete.InputGroup>
 

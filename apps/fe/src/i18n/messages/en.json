@@ -6,7 +6,8 @@
   "common": {
     "app_name": "ibeanthere",
     "unknown": "Unknown",
-    "back": "Back"
+    "back": "Back",
+    "dismiss": "Dismiss"
   },
   "home": {
     "title": "ibeanthere",
@@ -305,7 +306,8 @@
     "homescreen_android_title": "Android · Chrome",
     "homescreen_android_step1": "Tap the menu at the top right",
     "homescreen_android_step2": "Choose Add to Home screen",
-    "homescreen_android_step3": "Tap Add, then Add again to confirm"
+    "homescreen_android_step3": "Tap Add, then Add again to confirm",
+    "copyright": "© {year} {app}. All rights reserved."
   },
   "auth": {
     "app_name": "ibeanthere",

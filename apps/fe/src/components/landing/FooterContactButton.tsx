@@ -20,7 +20,7 @@ export default function FooterContactButton({ label }: FooterContactButtonProps)
       <button
         onClick={() => setIsOpen((v) => !v)}
         aria-expanded={isOpen}
-        className="text-ink-on-brand/70 hover:text-ink-on-brand transition-colors whitespace-nowrap"
+        className="text-ink-on-brand underline-offset-4 decoration-1 hover:underline active:underline whitespace-nowrap"
       >
         {label}
       </button>

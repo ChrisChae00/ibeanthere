@@ -6,7 +6,8 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/useAuth';
 import { GrowthIcon, getGrowthLevel } from '@/components/cafe/GrowthIcon';
-import { Sprout, Trees, MapPin, ChevronRight, Info, Flame } from 'lucide-react';
+import { Sprout, Trees, ChevronRight, Info, Flame } from 'lucide-react';
+import { LocationIcon } from '@/shared/ui';
 import Modal from '@/shared/ui/Modal';
 import { LoadingSpinner } from '@/shared/ui';
 
@@ -357,7 +358,7 @@ function BeanLevelSection({
                   <div className="truncate text-ink-primary">{bean.cafe_name}</div>
                   {bean.cafe_address && (
                     <div className="mt-1 flex items-center gap-1 text-sm text-ink-secondary">
-                      <MapPin size={12} aria-hidden className="shrink-0" />
+                      <LocationIcon size={12} className="shrink-0" />
                       <span className="truncate">{bean.cafe_address}</span>
                     </div>
                   )}

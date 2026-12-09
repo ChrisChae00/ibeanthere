@@ -6,7 +6,8 @@
   "common": {
     "app_name": "ibeanthere",
     "unknown": "알 수 없음",
-    "back": "뒤로"
+    "back": "뒤로",
+    "dismiss": "닫기"
   },
   "home": {
     "title": "ibeanthere",
@@ -305,7 +306,8 @@
     "homescreen_android_title": "안드로이드 · Chrome",
     "homescreen_android_step1": "오른쪽 위 메뉴를 누르세요",
     "homescreen_android_step2": "‘홈 화면에 추가’를 고르세요",
-    "homescreen_android_step3": "‘추가’를 누른 뒤 한 번 더 ‘추가’로 확인하세요"
+    "homescreen_android_step3": "‘추가’를 누른 뒤 한 번 더 ‘추가’로 확인하세요",
+    "copyright": "© {year} {app}. 모든 권리 보유."
   },
   "auth": {
     "app_name": "ibeanthere",
