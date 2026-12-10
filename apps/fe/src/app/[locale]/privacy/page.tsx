@@ -47,7 +47,7 @@ export default async function PrivacyPage({
         <div className="bg-background p-4 rounded-sm border border-border mb-8 text-sm text-ink-secondary">
           <p>{tLegal('disclaimer_translation')}</p>
           <p className="mt-2 text-xs opacity-70">
-            {tLegal('last_updated', { date: '2026-09-13' })}
+            {tLegal('last_updated', { date: '2026-12-09' })}
           </p>
         </div>
 
