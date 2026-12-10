@@ -92,6 +92,7 @@ class FeedLog(CafeLogPublicResponse):
     upvote_count: int = 0
     my_vote: Optional[Literal["up", "down"]] = None
     author_returned: bool = False
+    comment_count: int = 0
 
 
 class FeedResponse(BaseModel):
@@ -119,3 +120,39 @@ class VoteResponse(BaseModel):
     """No downvote count, ever: it is admin-only."""
     upvote_count: int
     my_vote: Optional[Literal["up", "down"]] = None
+
+
+class CommentCreate(BaseModel):
+    body: str = Field(..., max_length=2000)
+
+    @model_validator(mode="after")
+    def check_body(self):
+        # Count after trimming, the same way the table's CHECK does.
+        self.body = self.body.strip()
+        if not 1 <= len(self.body) <= 500:
+            raise ValueError("comment must be 1 to 500 characters")
+        return self
+
+
+class LogComment(BaseModel):
+    """A comment under a feed log. On an anonymous log the author's own comments carry no identity."""
+    id: str
+    body: str
+    created_at: datetime
+    like_count: int = 0
+    my_liked: bool = False
+    author_display_name: str
+    author_username: Optional[str] = None
+    author_avatar_url: Optional[str] = None
+    is_log_author: bool = False
+    can_delete: bool = False
+
+
+class CommentListResponse(BaseModel):
+    items: List[LogComment]
+    next_cursor: Optional[str] = None
+
+
+class CommentLikeResponse(BaseModel):
+    like_count: int
+    liked: bool

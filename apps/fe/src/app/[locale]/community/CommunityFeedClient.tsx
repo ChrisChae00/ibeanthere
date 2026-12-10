@@ -11,6 +11,7 @@ import { getFeed } from '@/lib/api/community';
 import { ReportModal, useReportModal } from '@/features/report';
 import CoffeeLogCard from '@/components/cafe/CoffeeLogCard';
 import LogVoteBar from '@/components/community/LogVoteBar';
+import LogComments from '@/components/community/LogComments';
 import { signInHref } from '@/lib/utils/nextPath';
 import type { FeedLog, FeedResponse } from '@/types/api';
 import { SCOPES, SORTS, feedQuery, parseScope, parseSort, type Scope, type Sort } from './feedParams';
@@ -57,7 +58,7 @@ export default function CommunityFeedClient({
   const locale = useParams().locale as string;
   const router = useRouter();
   const { user, profile, isLoading: authLoading } = useAuth();
-  const { modalState, openReviewReport, closeModal } = useReportModal();
+  const { modalState, openReviewReport, openCommentReport, closeModal } = useReportModal();
 
   /*
     The address is the truth, not the server's props. A filter change only rewrites
@@ -230,19 +231,24 @@ export default function CommunityFeedClient({
                   cafeSlug={log.cafe_slug}
                   variant="feed"
                   footer={
-                    <div className="flex items-center justify-between gap-2">
+                    <LogComments
+                      log={log}
+                      onReportComment={openCommentReport}
+                      trailing={
+                        /* 36px of icon, 44px of target, same band as the vote pair. */
+                        <button
+                          type="button"
+                          onClick={report}
+                          aria-label={t('report')}
+                          title={t('report')}
+                          className="relative inline-flex h-9 w-9 items-center justify-center rounded-(--radius-pill) text-ink-secondary transition-colors hover:text-ink-primary active:text-ink-primary before:absolute before:-inset-1 before:content-['']"
+                        >
+                          <Flag className="h-4 w-4" aria-hidden />
+                        </button>
+                      }
+                    >
                       <LogVoteBar log={log} isOwn={isOwn} onReport={report} />
-                      {/* 36px of icon, 44px of target, same band as the vote pair. */}
-                      <button
-                        type="button"
-                        onClick={report}
-                        aria-label={t('report')}
-                        title={t('report')}
-                        className="relative inline-flex h-9 w-9 items-center justify-center rounded-(--radius-pill) text-ink-secondary transition-colors hover:text-ink-primary active:text-ink-primary before:absolute before:-inset-1 before:content-['']"
-                      >
-                        <Flag className="h-4 w-4" aria-hidden />
-                      </button>
-                    </div>
+                    </LogComments>
                   }
                 />
               );

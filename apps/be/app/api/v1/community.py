@@ -5,15 +5,20 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import List, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, status, Query, Request
 from supabase import Client
 from app.api.deps import get_supabase_client, get_current_user, get_optional_user
+from app.core.rate_limit import limiter
 from app.api.v1.visits import _as_tag_list
 from app.services.coffee_logs import LOG_COLUMNS, blocked_user_ids, feed_logs, with_bean
 from app.services import badges as badges_service
 from app.models.social import (
     VoteRequest,
     VoteResponse,
+    CommentCreate,
+    CommentLikeResponse,
+    CommentListResponse,
+    LogComment,
     BadgeResponse,
     BadgeInfo,
     BADGE_DEFINITIONS,
@@ -34,17 +39,24 @@ router = APIRouter(prefix="/community", tags=["community"])
 # Bean drops at one cafe that make the author a returning customer there.
 RETURN_DROPS = 2
 
-def _visible_log(supabase: Client, visit_id: str, user_id: str) -> None:
-    """404 unless the log is one the feed would show; 400 on your own."""
+def _feed_log(supabase: Client, visit_id: str, blocked: Optional[list] = None) -> dict:
+    """The log row if the feed would show it, else 404."""
     try:
         uuid.UUID(visit_id)
     except ValueError:
         raise HTTPException(status_code=404, detail="Log not found") from None
-    rows = feed_logs(supabase.table("cafe_visits").select("id, user_id, upvote_count")) \
+    rows = feed_logs(supabase.table("cafe_visits").select("id, user_id, upvote_count, anonymous")) \
         .eq("id", visit_id).limit(1).execute().data or []
-    if not rows or rows[0]["user_id"] in blocked_user_ids(supabase):
+    if blocked is None:
+        blocked = blocked_user_ids(supabase)
+    if not rows or rows[0]["user_id"] in blocked:
         raise HTTPException(status_code=404, detail="Log not found")
-    if rows[0]["user_id"] == user_id:
+    return rows[0]
+
+
+def _visible_log(supabase: Client, visit_id: str, user_id: str) -> None:
+    """404 unless the log is one the feed would show; 400 on your own."""
+    if _feed_log(supabase, visit_id)["user_id"] == user_id:
         raise HTTPException(status_code=400, detail="Cannot vote on your own log")
 
 
@@ -210,7 +222,7 @@ def decode_cursor(cursor: str) -> tuple[str, str]:
         raise HTTPException(status_code=400, detail="Invalid cursor") from None
 
 
-_FEED_COLUMNS = LOG_COLUMNS + ", created_at, upvote_count"
+_FEED_COLUMNS = LOG_COLUMNS + ", created_at, upvote_count, comment_count"
 _RANGE_DAYS = {"week": 7, "month": 30}
 _MAX_OFFSET = 10000
 
@@ -333,6 +345,209 @@ async def get_community_feed(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="An unexpected error occurred. Please try again."
         ) from e
+
+
+# =========================================================
+# Comments API
+# =========================================================
+# Comments belong to the feed only: cafe pages read LOG_COLUMNS, which carries no comment data.
+
+def _comment_items(supabase: Client, rows: list, log: dict, user_id: Optional[str]) -> List[LogComment]:
+    author_ids = list({r["user_id"] for r in rows})
+    authors = {}
+    if author_ids:
+        res = supabase.table("users").select("id, username, display_name, avatar_url").in_("id", author_ids).execute()
+        authors = {u["id"]: u for u in res.data or []}
+    liked = set()
+    if user_id and rows:
+        res = supabase.table("visit_comment_likes").select("comment_id").eq("user_id", user_id) \
+            .in_("comment_id", [r["id"] for r in rows]).execute()
+        liked = {x["comment_id"] for x in res.data or []}
+    items = []
+    for r in rows:
+        is_author = r["user_id"] == log["user_id"]
+        # On an anonymous log the author's own replies must not name them.
+        hidden = is_author and bool(log.get("anonymous"))
+        author = authors.get(r["user_id"]) or {}
+        items.append(LogComment(
+            id=r["id"],
+            body=r["body"],
+            created_at=r["created_at"],
+            like_count=r.get("like_count") or 0,
+            my_liked=r["id"] in liked,
+            author_display_name="Anonymous" if hidden else (author.get("display_name") or author.get("username") or "User"),
+            author_username=None if hidden else author.get("username"),
+            author_avatar_url=None if hidden else author.get("avatar_url"),
+            is_log_author=is_author,
+            can_delete=user_id is not None and user_id in (r["user_id"], log["user_id"]),
+        ))
+    return items
+
+
+def _visible_comment(supabase: Client, comment_id: str) -> dict:
+    """The comment row if it sits on a feed log and neither author is blocked, else 404."""
+    try:
+        uuid.UUID(comment_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Comment not found") from None
+    rows = supabase.table("visit_comments").select("id, visit_id, user_id") \
+        .eq("id", comment_id).limit(1).execute().data or []
+    blocked = blocked_user_ids(supabase)
+    if not rows or rows[0]["user_id"] in blocked:
+        raise HTTPException(status_code=404, detail="Comment not found")
+    _feed_log(supabase, rows[0]["visit_id"], blocked)
+    return rows[0]
+
+
+_COMMENT_COLUMNS = "id, user_id, body, like_count, created_at"
+
+
+@router.get("/visits/{visit_id}/comments", response_model=CommentListResponse)
+async def get_comments(
+    visit_id: str,
+    cursor: Optional[str] = None,
+    page_size: int = Query(20, ge=1, le=50),
+    current_user=Depends(get_optional_user),
+    supabase: Client = Depends(get_supabase_client),
+):
+    """Comments on a feed log, oldest first."""
+    after = decode_cursor(cursor) if cursor else None
+    try:
+        blocked = blocked_user_ids(supabase)
+        log = _feed_log(supabase, visit_id, blocked)
+        query = supabase.table("visit_comments").select(_COMMENT_COLUMNS).eq("visit_id", visit_id)
+        if blocked:
+            query = query.not_.in_("user_id", blocked)
+        if after:
+            ts, cid = after
+            query = query.or_(f'created_at.gt."{ts}",and(created_at.eq."{ts}",id.gt.{cid})')
+        rows = query.order("created_at").order("id").limit(page_size + 1).execute().data or []
+        has_more = len(rows) > page_size
+        rows = rows[:page_size]
+        user_id = current_user.id if current_user else None
+        return CommentListResponse(
+            items=_comment_items(supabase, rows, log, user_id),
+            next_cursor=encode_cursor(rows[-1]["created_at"], rows[-1]["id"]) if has_more else None,
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception("Error getting comments (visit_id=%s)", visit_id)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="An unexpected error occurred. Please try again."
+        ) from e
+
+
+@router.post("/visits/{visit_id}/comments", response_model=LogComment, status_code=status.HTTP_201_CREATED)
+@limiter.limit("10/minute")
+async def post_comment(
+    request: Request,
+    visit_id: str,
+    body: CommentCreate,
+    current_user=Depends(get_current_user),
+    supabase: Client = Depends(get_supabase_client),
+):
+    """Comment on a feed log. Your own log is fine."""
+    step = "check log"
+    try:
+        blocked = blocked_user_ids(supabase)
+        if current_user.id in blocked:
+            raise HTTPException(status_code=403, detail="Your account cannot comment")
+        log = _feed_log(supabase, visit_id, blocked)
+        step = "insert comment"
+        rows = supabase.table("visit_comments").insert(
+            {"visit_id": visit_id, "user_id": current_user.id, "body": body.body}
+        ).execute().data or []
+        if not rows:
+            raise RuntimeError("insert returned no row")
+        return _comment_items(supabase, rows, log, current_user.id)[0]
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception("Error posting comment at step %s (visit_id=%s user_id=%s)", step, visit_id, current_user.id)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="An unexpected error occurred. Please try again."
+        ) from e
+
+
+@router.delete("/comments/{comment_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_comment(
+    comment_id: str,
+    current_user=Depends(get_current_user),
+    supabase: Client = Depends(get_supabase_client),
+):
+    """Delete a comment: its author, or the author of the log it sits on."""
+    try:
+        uuid.UUID(comment_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Comment not found") from None
+    try:
+        rows = supabase.table("visit_comments").select("id, visit_id, user_id") \
+            .eq("id", comment_id).limit(1).execute().data or []
+        if not rows:
+            raise HTTPException(status_code=404, detail="Comment not found")
+        # No feed filter here: a log author can still clean up after making the log private.
+        logs = supabase.table("cafe_visits").select("user_id").eq("id", rows[0]["visit_id"]).limit(1).execute().data or []
+        log_author = logs[0]["user_id"] if logs else None
+        if current_user.id not in (rows[0]["user_id"], log_author):
+            raise HTTPException(status_code=403, detail="Not allowed to delete this comment")
+        supabase.table("visit_comments").delete().eq("id", comment_id).execute()
+        return None
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception("Error deleting comment (comment_id=%s)", comment_id)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="An unexpected error occurred. Please try again."
+        ) from e
+
+
+def _set_comment_like(supabase: Client, comment_id: str, user_id: str, liked: bool) -> CommentLikeResponse:
+    step = "check comment"
+    try:
+        _visible_comment(supabase, comment_id)
+        step = "write like"
+        likes = supabase.table("visit_comment_likes")
+        if liked:
+            likes.upsert({"user_id": user_id, "comment_id": comment_id},
+                         on_conflict="user_id,comment_id", ignore_duplicates=True).execute()
+        else:
+            likes.delete().eq("user_id", user_id).eq("comment_id", comment_id).execute()
+        # The trigger owns the count, so read it back.
+        step = "read count"
+        row = supabase.table("visit_comments").select("like_count").eq("id", comment_id).limit(1).execute().data or []
+        if not row:
+            raise HTTPException(status_code=404, detail="Comment not found")
+        return CommentLikeResponse(like_count=row[0]["like_count"], liked=liked)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception("Error saving comment like at step %s (comment_id=%s user_id=%s)", step, comment_id, user_id)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="An unexpected error occurred. Please try again."
+        ) from e
+
+
+@router.put("/comments/{comment_id}/like", response_model=CommentLikeResponse)
+async def like_comment(
+    comment_id: str,
+    current_user=Depends(get_current_user),
+    supabase: Client = Depends(get_supabase_client),
+):
+    return _set_comment_like(supabase, comment_id, current_user.id, True)
+
+
+@router.delete("/comments/{comment_id}/like", response_model=CommentLikeResponse)
+async def unlike_comment(
+    comment_id: str,
+    current_user=Depends(get_current_user),
+    supabase: Client = Depends(get_supabase_client),
+):
+    return _set_comment_like(supabase, comment_id, current_user.id, False)
 
 
 @router.get("/taste-mates", response_model=List[TrustedUserResponse])
