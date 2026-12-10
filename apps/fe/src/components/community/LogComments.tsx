@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Flag, Heart, MessageCircle, Trash2 } from 'lucide-react';
@@ -35,14 +35,17 @@ const iconBtn =
 */
 export default function LogComments({ log, children, trailing, onReportComment }: LogCommentsProps) {
   const t = useTranslations('community');
-  const { user, profile, isLoading: authLoading } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const { showToast } = useToast();
   const router = useRouter();
   const locale = useParams().locale as string;
   const [open, setOpen] = useState(false);
-  // `?? 0`: Vercel can go live before Render, and the old API sends no comment_count.
+  // `?? 0`: tolerate an API that predates comment_count.
   const [count, setCount] = useState(log.comment_count ?? 0);
   const [comments, setComments] = useState<LogComment[] | null>(null);
+  // Posted here but not yet reached by paging: shown after the loaded pages, so older
+  // comments that "more" brings in still land above them.
+  const [posted, setPosted] = useState<LogComment[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -51,6 +54,7 @@ export default function LogComments({ log, children, trailing, onReportComment }
   const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [status, setStatus] = useState('');
 
   // Resync when the feed refetches, unless this card has already loaded its own list.
   useEffect(() => {
@@ -63,12 +67,14 @@ export default function LogComments({ log, children, trailing, onReportComment }
       onClick: () => router.push(signInHref(locale)),
     });
 
-  // Shared failure path: sign-in for a missing session, "gone" for a log that left the feed.
-  const fail = (err: unknown, fallback: string) => {
+  // Shared failure path: sign-in for a missing session, "gone" for a log or comment that left, "slow down" for the rate limit.
+  const fail = (err: unknown, fallback: string, gone = t('vote_unavailable')) => {
     if (err instanceof ApiError && (err.status === 401 || (err.status === 403 && !user))) {
       promptSignIn();
     } else if (err instanceof ApiError && err.status === 404) {
-      showToast(t('vote_unavailable'), 'error');
+      showToast(gone, 'error');
+    } else if (err instanceof ApiError && err.status === 429) {
+      showToast(t('comment_rate_limited'), 'error');
     } else {
       console.error('comment action failed', err);
       showToast(fallback, 'error');
@@ -80,19 +86,38 @@ export default function LogComments({ log, children, trailing, onReportComment }
     setLoadFailed(false);
     try {
       const res = await getComments(log.id, after);
-      // A comment posted before "more" was pressed can come back in the next page.
-      setComments((prev) => {
-        const seen = new Set((after ? prev ?? [] : []).map((c) => c.id));
-        return [...(after ? prev ?? [] : []), ...res.items.filter((c) => !seen.has(c.id))];
-      });
+      const base = after ? comments ?? [] : [];
+      const seen = new Set(base.map((c) => c.id));
+      const next = [...base, ...res.items.filter((c) => !seen.has(c.id))];
+      setComments(next);
       setCursor(res.next_cursor);
+      // The stored count includes comments from blocked accounts; once every page is here, trust the list.
+      if (!res.next_cursor) {
+        const ids = new Set(next.map((c) => c.id));
+        setCount(next.length + posted.filter((c) => !ids.has(c.id)).length);
+      }
     } catch (err) {
-      if (err instanceof ApiError && err.status === 404) fail(err, t('comments_load_failed'));
+      if (err instanceof ApiError && err.status === 404) {
+        fail(err, t('comments_load_failed'));
+        setOpen(false);
+        return;
+      }
+      console.error('comments load failed', err);
       setLoadFailed(true);
     } finally {
       setLoading(false);
     }
   };
+
+  // Delete rights and "liked" are per viewer, so a sign-in or sign-out reloads an open list.
+  const viewer = user?.id ?? null;
+  const lastViewer = useRef(viewer);
+  useEffect(() => {
+    if (lastViewer.current === viewer) return;
+    lastViewer.current = viewer;
+    setPosted([]);
+    if (comments !== null) load();
+  }, [viewer]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggle = () => {
     const next = !open;
@@ -100,7 +125,7 @@ export default function LogComments({ log, children, trailing, onReportComment }
     if (next && comments === null && !loading) load();
   };
 
-  const submit = async (e: FormEvent) => {
+  const submit = async (e: FormEvent | KeyboardEvent) => {
     e.preventDefault();
     const body = draft.trim();
     if (!body || posting) return;
@@ -109,7 +134,8 @@ export default function LogComments({ log, children, trailing, onReportComment }
     setPosting(true);
     try {
       const created = await postComment(log.id, body);
-      setComments((prev) => [...(prev ?? []), created]);
+      setPosted((prev) => [...prev, created]);
+      setStatus(t('comment_posted'));
       setCount((n) => n + 1);
       setDraft('');
     } catch (err) {
@@ -119,8 +145,17 @@ export default function LogComments({ log, children, trailing, onReportComment }
     }
   };
 
-  const patch = (id: string, next: Partial<LogComment>) =>
-    setComments((prev) => prev?.map((c) => (c.id === id ? { ...c, ...next } : c)) ?? prev);
+  const patch = (id: string, next: Partial<LogComment>) => {
+    const apply = (c: LogComment) => (c.id === id ? { ...c, ...next } : c);
+    setComments((prev) => prev?.map(apply) ?? prev);
+    setPosted((prev) => prev.map(apply));
+  };
+
+  const remove = (id: string) => {
+    setComments((prev) => prev?.filter((c) => c.id !== id) ?? prev);
+    setPosted((prev) => prev.filter((c) => c.id !== id));
+    setCount((n) => Math.max(n - 1, 0));
+  };
 
   const setBusy = (id: string, on: boolean) =>
     setBusyIds((prev) => {
@@ -142,7 +177,7 @@ export default function LogComments({ log, children, trailing, onReportComment }
       patch(c.id, { my_liked: res.liked, like_count: res.like_count });
     } catch (err) {
       patch(c.id, { my_liked: c.my_liked, like_count: c.like_count });
-      fail(err, t('comment_like_failed'));
+      fail(err, t('comment_like_failed'), t('comment_gone'));
     } finally {
       setBusy(c.id, false);
     }
@@ -153,17 +188,34 @@ export default function LogComments({ log, children, trailing, onReportComment }
     setDeleting(true);
     try {
       await deleteComment(confirmId);
-      setComments((prev) => prev?.filter((c) => c.id !== confirmId) ?? prev);
-      setCount((n) => Math.max(n - 1, 0));
+      remove(confirmId);
       setConfirmId(null);
     } catch (err) {
+      // Already gone is what the reader asked for.
+      if (err instanceof ApiError && err.status === 404) {
+        remove(confirmId);
+        setConfirmId(null);
+        return;
+      }
       fail(err, t('comment_delete_failed'));
     } finally {
       setDeleting(false);
     }
   };
 
-  const myUsername = profile?.username;
+  // Minutes and hours matter under a comment; past a week the date reads better than "40 days ago".
+  const ago = (iso: string) => {
+    const secs = (Date.now() - new Date(iso).getTime()) / 1000;
+    const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'short' });
+    if (secs < 60) return rtf.format(0, 'second');
+    if (secs < 3600) return rtf.format(-Math.floor(secs / 60), 'minute');
+    if (secs < 86400) return rtf.format(-Math.floor(secs / 3600), 'hour');
+    if (secs < 7 * 86400) return rtf.format(-Math.floor(secs / 86400), 'day');
+    return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(iso));
+  };
+
+  const loadedIds = new Set((comments ?? []).map((c) => c.id));
+  const shown = comments === null ? [] : [...comments, ...posted.filter((c) => !loadedIds.has(c.id))];
   const panelId = `comments-${log.id}`;
 
   return (
@@ -171,8 +223,13 @@ export default function LogComments({ log, children, trailing, onReportComment }
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-4">
           {children}
-          <button type="button" onClick={toggle} aria-expanded={open} aria-controls={panelId} className={btn}>
-            <MessageCircle className="h-4 w-4" aria-hidden />
+          {/*
+            Open is shown by the panel and a filled icon, not a filled pill: the composer's
+            Post button is the one fill this card may carry.
+          */}
+          <button type="button" onClick={toggle} aria-expanded={open} aria-controls={panelId}
+            className={`${btn} aria-expanded:not-hover:not-active:border-edge-rule! aria-expanded:not-hover:not-active:bg-surface-raised! aria-expanded:not-hover:not-active:text-ink-primary!`}>
+            <MessageCircle className={`h-4 w-4 ${open ? 'fill-current' : ''}`} aria-hidden />
             <span>{t('comments_toggle', { count })}</span>
           </button>
         </div>
@@ -180,36 +237,43 @@ export default function LogComments({ log, children, trailing, onReportComment }
       </div>
 
       {open && (
-        <section id={panelId} aria-label={t('comments_label')} className="space-y-3 border-t border-edge-rule pt-3">
-          {comments && comments.length === 0 && !loading && (
+        <section id={panelId} aria-label={t('comments_label')} className="space-y-4 border-t border-edge-rule pt-3">
+          {comments === null && loading && (
+            <p className="text-sm text-ink-secondary">{t('comments_loading')}</p>
+          )}
+          {comments !== null && shown.length === 0 && !loading && (
             <p className="text-sm text-ink-secondary">{t('comments_empty')}</p>
           )}
-          {comments && comments.length > 0 && (
-            <ul className="space-y-3">
-              {comments.map((c) => {
-                const mine = !!myUsername && c.author_username === myUsername;
+          {shown.length > 0 && (
+            <ul className="space-y-4">
+              {shown.map((c) => {
+                const name = c.author_display_name ?? (c.is_log_author ? t('comment_anonymous') : t('comment_user_fallback'));
                 return (
-                  <li key={c.id} className="flex gap-2">
-                    <Avatar src={c.author_avatar_url ?? undefined} alt={c.author_display_name} size="xs" className="mt-0.5 shrink-0" />
+                  <li key={c.id} className="flex gap-2.5">
+                    <Avatar src={c.author_avatar_url ?? undefined} alt="" size="xs" className="mt-0.5 shrink-0" />
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm">
-                        <span className="font-semibold">{c.author_display_name}</span>
-                        {c.is_log_author && <span className="landing-micro ml-2 text-ink-secondary">{t('comment_author')}</span>}
+                      <p className="flex min-w-0 items-baseline gap-2 text-sm">
+                        <span className="truncate font-semibold" title={name}>{name}</span>
+                        {c.is_log_author && <span className="landing-micro shrink-0 text-ink-secondary">{t('comment_author')}</span>}
+                        <time dateTime={c.created_at} className="landing-micro shrink-0 text-ink-secondary" suppressHydrationWarning>
+                          {ago(c.created_at)}
+                        </time>
                       </p>
                       <p className="whitespace-pre-line break-words text-sm">{c.body}</p>
-                      <div className="mt-1 flex items-center gap-1">
+                      {/* 16px apart, like the vote pair, so the 44px tap bands never meet. */}
+                      <div className="mt-1 -ml-2 flex items-center gap-4">
                         {/* The count is part of the name, or a screen reader hears "Like" and never the number. */}
                         <button type="button" onClick={() => like(c)} disabled={busyIds.has(c.id) || authLoading}
                           aria-pressed={c.my_liked} aria-label={t('comment_like_label', { count: c.like_count })} className={iconBtn}>
                           <Heart className={`h-3.5 w-3.5 ${c.my_liked ? 'fill-current text-brand' : ''}`} aria-hidden />
-                          <span aria-hidden>{c.like_count}</span>
+                          {c.like_count > 0 && <span className="landing-micro" aria-hidden>{c.like_count}</span>}
                         </button>
                         {c.can_delete && (
                           <button type="button" onClick={() => setConfirmId(c.id)} aria-label={t('comment_delete')} title={t('comment_delete')} className={iconBtn}>
                             <Trash2 className="h-3.5 w-3.5" aria-hidden />
                           </button>
                         )}
-                        {!mine && (
+                        {!c.is_mine && (
                           <button type="button" onClick={() => onReportComment(c.id)} aria-label={t('comment_report')} title={t('comment_report')} className={iconBtn}>
                             <Flag className="h-3.5 w-3.5" aria-hidden />
                           </button>
@@ -223,8 +287,8 @@ export default function LogComments({ log, children, trailing, onReportComment }
           )}
 
           {loadFailed && (
-            <button type="button" className={btn} onClick={() => load(cursor ?? undefined)}>
-              {t('comments_load_failed')}
+            <button type="button" className={btn} onClick={() => load(comments === null ? undefined : cursor ?? undefined)}>
+              {t('comments_retry')}
             </button>
           )}
           {!loadFailed && cursor && (
@@ -232,25 +296,40 @@ export default function LogComments({ log, children, trailing, onReportComment }
               {t('comments_more')}
             </button>
           )}
-          {loading && <p role="status" className="sr-only">{t('loading')}</p>}
+          <p role="status" className="sr-only">{status}</p>
 
-          <form onSubmit={submit} className="space-y-2">
-            <Input
-              multiline
-              rows={2}
-              value={draft}
-              maxLength={MAX}
-              onChange={(e) => setDraft(e.target.value)}
-              placeholder={t('comment_placeholder')}
-              aria-label={t('comment_placeholder')}
-              helperText={draft.length > MAX - 100 ? t('comment_chars', { count: draft.length }) : undefined}
-            />
-            <div className="flex justify-end">
-              <Button type="submit" size="sm" disabled={!draft.trim() || posting} loading={posting}>
-                {t('comment_post')}
+          {/* Signed out, a composer would take words the sign-in detour then throws away. */}
+          {!authLoading && !user ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-ink-secondary">{t('comment_signin')}</p>
+              <Button type="button" size="sm" variant="outline" onClick={() => router.push(signInHref(locale))}>
+                {t('sign_in')}
               </Button>
             </div>
-          </form>
+          ) : (
+            <form onSubmit={submit} className="space-y-2">
+              <Input
+                multiline
+                rows={2}
+                value={draft}
+                maxLength={MAX}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submit(e);
+                }}
+                placeholder={t('comment_placeholder')}
+                aria-label={t('comment_placeholder')}
+                helperText={draft.length > MAX - 100 ? t('comment_chars', { count: draft.length }) : undefined}
+              />
+              <div className="flex justify-end">
+                {/* Outline until there is something to post, so an empty composer adds no fill. */}
+                <Button type="submit" size="sm" variant={draft.trim() ? 'primary' : 'outline'}
+                  disabled={!draft.trim() || posting || authLoading} loading={posting}>
+                  {t('comment_post')}
+                </Button>
+              </div>
+            </form>
+          )}
         </section>
       )}
 

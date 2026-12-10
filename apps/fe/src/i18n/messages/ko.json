@@ -1455,9 +1455,9 @@
     "comments_toggle": "{count, plural, =0 {댓글 달기} other {댓글 #개}}",
     "comments_label": "댓글",
     "comment_placeholder": "댓글을 남겨보세요",
-    "comment_post": "게시",
+    "comment_post": "등록",
     "comments_more": "댓글 더 보기",
-    "comments_empty": "아직 댓글이 없어요",
+    "comments_empty": "아직 댓글이 없어요. 첫 댓글을 남겨보세요.",
     "comments_load_failed": "댓글을 불러오지 못했어요. 다시 시도해 주세요.",
     "comment_failed": "댓글을 올리지 못했어요. 다시 시도해 주세요.",
     "comment_signin": "로그인하면 댓글을 달고 좋아요를 누를 수 있어요.",
@@ -1470,6 +1470,13 @@
     "comment_report": "댓글 신고",
     "comment_author": "작성자",
     "comment_chars": "500자 중 {count}자",
-    "cancel": "취소"
+    "cancel": "취소",
+    "comment_rate_limited": "댓글을 너무 빠르게 달고 있어요. 1분 뒤에 다시 시도해 주세요.",
+    "comment_gone": "삭제된 댓글이에요",
+    "comment_anonymous": "익명",
+    "comment_user_fallback": "사용자",
+    "comments_loading": "댓글을 불러오는 중",
+    "comments_retry": "댓글을 불러오지 못했어요. 다시 시도",
+    "comment_posted": "댓글을 등록했어요"
   }
 }

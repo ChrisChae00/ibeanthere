@@ -1,4 +1,4 @@
--- PRE-FLIGHT, run BEFORE 031: must return exactly one row named reports_target_type_check,
+-- PRE-FLIGHT, run BEFORE 031: every row returned must be named reports_target_type_check,
 -- or 031 would add a second CHECK next to the old one and 'comment' reports would still be rejected.
 SELECT conname, pg_get_constraintdef(oid) FROM pg_constraint
 WHERE conrelid = 'public.reports'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%target_type%';

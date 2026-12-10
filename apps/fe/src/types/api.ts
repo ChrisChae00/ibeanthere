@@ -210,14 +210,15 @@ export interface FeedLog extends Omit<CoffeeLog, 'user_id' | 'is_public' | 'anon
   comment_count: number;
 }
 
-/** A comment under a feed log. On an anonymous log the author's own comments carry no username or avatar. */
+/** A comment under a feed log. On an anonymous log the author's own comments carry no name, username or avatar. */
 export interface LogComment {
   id: string;
   body: string;
   created_at: string;
   like_count: number;
   my_liked: boolean;
-  author_display_name: string;
+  is_mine: boolean;
+  author_display_name: string | null;
   author_username: string | null;
   author_avatar_url: string | null;
   is_log_author: boolean;

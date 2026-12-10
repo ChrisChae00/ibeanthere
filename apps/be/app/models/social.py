@@ -127,7 +127,7 @@ class CommentCreate(BaseModel):
 
     @model_validator(mode="after")
     def check_body(self):
-        # Count after trimming, the same way the table's CHECK does.
+        # Trim, then count. Stricter than the table CHECK: strip() drops all whitespace, btrim() only spaces.
         self.body = self.body.strip()
         if not 1 <= len(self.body) <= 500:
             raise ValueError("comment must be 1 to 500 characters")
@@ -135,13 +135,17 @@ class CommentCreate(BaseModel):
 
 
 class LogComment(BaseModel):
-    """A comment under a feed log. On an anonymous log the author's own comments carry no identity."""
+    """
+    A comment under a feed log. On an anonymous log the author's own comments carry no identity:
+    all three author fields are null and the client names them in its own language.
+    """
     id: str
     body: str
     created_at: datetime
     like_count: int = 0
     my_liked: bool = False
-    author_display_name: str
+    is_mine: bool = False
+    author_display_name: Optional[str] = None
     author_username: Optional[str] = None
     author_avatar_url: Optional[str] = None
     is_log_author: bool = False

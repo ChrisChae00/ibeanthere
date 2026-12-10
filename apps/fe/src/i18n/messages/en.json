@@ -1457,7 +1457,7 @@
     "comment_placeholder": "Add a comment",
     "comment_post": "Post",
     "comments_more": "More comments",
-    "comments_empty": "No comments yet",
+    "comments_empty": "No comments yet. Start the conversation.",
     "comments_load_failed": "Could not load comments. Try again.",
     "comment_failed": "Could not post your comment. Try again.",
     "comment_signin": "Sign in to comment and like comments.",
@@ -1470,6 +1470,13 @@
     "comment_report": "Report comment",
     "comment_author": "Author",
     "comment_chars": "{count} of 500 characters",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "comment_rate_limited": "You're commenting quickly. Wait a minute, then try again.",
+    "comment_gone": "This comment was deleted",
+    "comment_anonymous": "Anonymous",
+    "comment_user_fallback": "User",
+    "comments_loading": "Loading comments",
+    "comments_retry": "Couldn't load comments. Try again",
+    "comment_posted": "Comment posted"
   }
 }
