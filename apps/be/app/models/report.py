@@ -41,6 +41,7 @@ class TargetType(str, Enum):
     CAFE = "cafe"
     REVIEW = "review"
     WEBSITE = "website"
+    COMMENT = "comment"
 
 
 class ReportStatus(str, Enum):

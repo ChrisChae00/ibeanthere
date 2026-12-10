@@ -104,6 +104,7 @@ export default function ReportModal({
       case 'user': return t('title_report_user');
       case 'cafe': return t('title_report_cafe');
       case 'review': return t('title_report_review');
+      case 'comment': return t('title_report_comment');
       case 'website': return t('title_feedback');
       default: return t('title_report');
     }

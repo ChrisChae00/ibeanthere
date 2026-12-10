@@ -19,7 +19,7 @@ export type ReportType =
   | 'feature_request'
   | 'other';
 
-export type TargetType = 'user' | 'cafe' | 'review' | 'website';
+export type TargetType = 'user' | 'cafe' | 'review' | 'website' | 'comment';
 
 export type ReportStatus = 'pending' | 'in_progress' | 'resolved' | 'rejected';
 
@@ -56,6 +56,8 @@ export const REPORT_TYPE_CATEGORIES: Record<TargetType, ReportType[]> = {
   cafe: ['cafe_incorrect_info', 'cafe_closed', 'cafe_duplicate', 'cafe_new_request'],
   review: ['review_inappropriate', 'review_spam'],
   website: ['bug_report', 'feature_request', 'other'],
+  // Same reasons as a review, so the report_type CHECK does not grow.
+  comment: ['review_inappropriate', 'review_spam'],
 };
 
 export function getReportTypesForTarget(targetType: TargetType): ReportType[] {

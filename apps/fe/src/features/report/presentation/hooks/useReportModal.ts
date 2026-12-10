@@ -23,6 +23,7 @@ export interface UseReportModalReturn {
   openUserReport: (userId: string, username: string) => void;
   openCafeReport: (cafeId: string, cafeName: string) => void;
   openReviewReport: (reviewId: string, cafeId: string) => void;
+  openCommentReport: (commentId: string) => void;
   openFeedbackModal: () => void;
   submitReport: (data: Omit<ReportCreateData, 'targetType' | 'targetId' | 'targetUrl'>) => Promise<Report | null>;
   uploadImage: (file: File) => Promise<string>;
@@ -105,6 +106,14 @@ export function useReportModal(): UseReportModalReturn {
     });
   }, [openModal]);
 
+  const openCommentReport = useCallback((commentId: string) => {
+    openModal({
+      targetType: 'comment',
+      targetId: commentId,
+      targetUrl: typeof window !== 'undefined' ? window.location.href : '/community',
+    });
+  }, [openModal]);
+
   const openFeedbackModal = useCallback(() => {
     const targetUrl = typeof window !== 'undefined'
       ? window.location.href
@@ -168,6 +177,7 @@ export function useReportModal(): UseReportModalReturn {
     openUserReport,
     openCafeReport,
     openReviewReport,
+    openCommentReport,
     openFeedbackModal,
     submitReport,
     uploadImage,

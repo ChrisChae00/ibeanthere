@@ -1312,7 +1312,8 @@
       "bug_report": "Bug or technical issue",
       "feature_request": "Feature suggestion",
       "other": "Other"
-    }
+    },
+    "title_report_comment": "Report Comment"
   },
   "gallery": {
     "all_photos": "All Photos",
@@ -1450,6 +1451,32 @@
     "loading_more": "Loading more logs",
     "end": "That's every log",
     "empty_all_action": "Drop a bean",
-    "empty_following_action": "See all logs"
+    "empty_following_action": "See all logs",
+    "comments_toggle": "{count, plural, =0 {Comment} one {# comment} other {# comments}}",
+    "comments_label": "Comments",
+    "comment_placeholder": "Add a comment",
+    "comment_post": "Post",
+    "comments_more": "More comments",
+    "comments_empty": "No comments yet. Start the conversation.",
+    "comments_load_failed": "Could not load comments. Try again.",
+    "comment_failed": "Could not post your comment. Try again.",
+    "comment_signin": "Sign in to comment and like comments.",
+    "comment_like_label": "Like, {count, plural, one {# like} other {# likes}}",
+    "comment_like_failed": "Could not save your like. Try again.",
+    "comment_delete": "Delete",
+    "comment_delete_title": "Delete this comment?",
+    "comment_delete_body": "This can't be undone.",
+    "comment_delete_failed": "Could not delete the comment. Try again.",
+    "comment_report": "Report comment",
+    "comment_author": "Author",
+    "comment_chars": "{count} of 500 characters",
+    "cancel": "Cancel",
+    "comment_rate_limited": "You're commenting quickly. Wait a minute, then try again.",
+    "comment_gone": "This comment was deleted",
+    "comment_anonymous": "Anonymous",
+    "comment_user_fallback": "User",
+    "comments_loading": "Loading comments",
+    "comments_retry": "Couldn't load comments. Try again",
+    "comment_posted": "Comment posted"
   }
 }

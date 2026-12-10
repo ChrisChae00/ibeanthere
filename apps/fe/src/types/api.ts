@@ -207,6 +207,32 @@ export interface FeedLog extends Omit<CoffeeLog, 'user_id' | 'is_public' | 'anon
   my_vote: VoteKind | null;
   /** The author has dropped a bean at this cafe more than once. Always false on anonymous logs. */
   author_returned: boolean;
+  comment_count: number;
+}
+
+/** A comment under a feed log. On an anonymous log the author's own comments carry no name, username or avatar. */
+export interface LogComment {
+  id: string;
+  body: string;
+  created_at: string;
+  like_count: number;
+  my_liked: boolean;
+  is_mine: boolean;
+  author_display_name: string | null;
+  author_username: string | null;
+  author_avatar_url: string | null;
+  is_log_author: boolean;
+  can_delete: boolean;
+}
+
+export interface CommentListResponse {
+  items: LogComment[];
+  next_cursor: string | null;
+}
+
+export interface CommentLikeResponse {
+  like_count: number;
+  liked: boolean;
 }
 
 export interface FeedResponse {
