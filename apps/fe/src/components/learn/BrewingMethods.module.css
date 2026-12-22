@@ -3,8 +3,8 @@
   align-items: center;
   padding: 0.25rem 0.5rem;
   border-radius: 999px;
-  background-color: var(--brand);
-  color: var(--ink-on-brand);
+  background-color: var(--brand-muted);
+  color: var(--ink-primary);
   font-size: 0.6875rem;
   font-weight: 500;
   line-height: 1.4;

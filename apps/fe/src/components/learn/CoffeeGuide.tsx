@@ -3,12 +3,13 @@ import { ArrowRight } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import type { Locale } from '@/data/coffee/types';
 import { getAllCategories, getAllDrinks, getDrinkBySlug, getDrinksByCategory, getLastReviewed } from '@/data/coffee';
-import { datedEvents, milkDrinks, milkSources } from '@/data/coffee/guide';
+import { datedEvents, espressoDrinks } from '@/data/coffee/guide';
 import MapPrompt from './MapPrompt';
 import BrewingMethods from './BrewingMethods';
+import CoffeeAddedBento from './CoffeeAddedBento';
 import DatedTimeline from './DatedTimeline';
 import MilkComparison from './MilkComparison';
-import { DrinkList, SourceNote, TEXT_LINK, formatDay } from './GuideParts';
+import { SourceNote, TEXT_LINK, formatDay } from './GuideParts';
 
 const H2 = 'font-display text-3xl leading-tight text-ink-primary sm:text-4xl';
 
@@ -47,14 +48,16 @@ export default async function CoffeeGuide({ locale }: { locale: string }) {
       {categories.map(category => {
         const copy = category.content[loc];
         const isBrewing = category.id === 'brewing';
+        const isEspresso = category.id === 'espresso';
+        const isAdded = category.id === 'added';
         return (
           <section
             key={category.id}
             id={category.id}
             aria-labelledby={`${category.id}-heading`}
-            className={`scroll-mt-[calc(var(--nav-h)+2rem)] border-t border-edge-rule pt-10 pb-14 ${isBrewing ? '' : 'lg:grid lg:grid-cols-2 lg:gap-x-16'}`}
+            className={`scroll-mt-[calc(var(--nav-h)+2rem)] border-t border-edge-rule pt-10 pb-14 ${isBrewing || isEspresso || isAdded ? '' : 'lg:grid lg:grid-cols-2 lg:gap-x-16'}`}
           >
-            <div className={isBrewing ? 'mb-6' : 'mb-6 lg:mb-0'}>
+            <div className={isBrewing || isEspresso || isAdded ? 'mb-6' : 'mb-6 lg:mb-0'}>
               <h2 id={`${category.id}-heading`} className={H2}>
                 {copy.name}
               </h2>
@@ -62,36 +65,30 @@ export default async function CoffeeGuide({ locale }: { locale: string }) {
             </div>
             {isBrewing ? (
               <BrewingMethods drinks={getDrinksByCategory(category.id)} locale={locale} />
+            ) : isEspresso ? (
+              <MilkComparison
+                drinks={espressoDrinks.map(drink => ({
+                  ...drink,
+                  name: nameOf(drink.slug),
+                  href: drinkHref(drink.slug),
+                }))}
+                labels={{
+                  espresso: t('compareEspresso'),
+                  water: t('compareWater'),
+                  milk: t('compareMilk'),
+                  foam: t('compareFoam'),
+                  thin: t('compareThinFoam'),
+                  previous: t('comparePrevious'),
+                  next: t('compareNext'),
+                  titleHint: t('compareTitleHint'),
+                }}
+              />
             ) : (
-              <DrinkList drinks={getDrinksByCategory(category.id)} locale={locale} />
+              <CoffeeAddedBento drinks={getDrinksByCategory(category.id)} locale={locale} />
             )}
           </section>
         );
       })}
-
-      <section id="milk" aria-labelledby="milk-heading" className="scroll-mt-[calc(var(--nav-h)+2rem)] border-t border-edge-rule pt-10 pb-14">
-        <h2 id="milk-heading" className={H2}>
-          {t('compareHeading')}
-        </h2>
-        <p className="mt-3 max-w-[62ch] leading-relaxed text-ink-secondary">{t('compareIntro')}</p>
-        <MilkComparison
-          drinks={milkDrinks.map(drink => ({
-            ...drink,
-            name: nameOf(drink.slug),
-            href: drinkHref(drink.slug),
-          }))}
-          labels={{
-            espresso: t('compareEspresso'),
-            milk: t('compareMilk'),
-            foam: t('compareFoam'),
-            thin: t('compareThinFoam'),
-            previous: t('comparePrevious'),
-            next: t('compareNext'),
-          }}
-        />
-        <p className="mt-3 text-sm text-ink-secondary">{t('compareNote')}</p>
-        <SourceNote ids={milkSources} label={t('sources')} />
-      </section>
 
       <section id="dates" aria-labelledby="dates-heading" className="relative scroll-mt-[calc(var(--nav-h)+2rem)] border-t border-edge-rule pt-10">
         <h2 id="dates-heading" className={H2}>

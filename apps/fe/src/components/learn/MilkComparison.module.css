@@ -1,5 +1,6 @@
 .comparison {
   --espresso: #573326;
+  --water: #9dc8c2;
   --milk: #d9b48f;
   --foam: #fff2df;
   margin-top: 1.5rem;
@@ -24,6 +25,17 @@
   isolation: isolate;
 }
 
+.cupShort {
+  transform: scaleY(0.5);
+  transform-origin: center bottom;
+}
+
+.cupWhite {
+  --cup-outline: #fff;
+  --cup-outline-width: 6px;
+  --cup-handle-outline-width: 11px;
+}
+
 .cup::before {
   content: '';
   position: absolute;
@@ -31,9 +43,20 @@
   inset: 17% auto auto calc(100% - 2px);
   width: 24%;
   height: 44%;
-  border: 10px solid var(--edge-strong);
+  border: var(--cup-handle-outline-width, 10px) solid var(--cup-outline, var(--edge-strong));
   border-inline-start: 0;
   border-radius: 0 60% 75% 0;
+}
+
+.cupWhite::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: auto -12% -3%;
+  height: 9%;
+  border: 2px solid var(--cup-outline);
+  border-radius: 50%;
+  background: var(--cup-outline);
 }
 
 .vessel {
@@ -43,7 +66,7 @@
   flex-direction: column;
   justify-content: end;
   overflow: clip;
-  border: 5px solid var(--edge-strong);
+  border: var(--cup-outline-width, 5px) solid var(--cup-outline, var(--edge-strong));
   border-top: 0;
   border-radius: 0 0 28% 28% / 0 0 27% 27%;
   padding-top: 0.75rem;
@@ -56,6 +79,7 @@
 }
 
 .comparison [data-ingredient='espresso'] { background: var(--espresso); }
+.comparison [data-ingredient='water'] { background: var(--water); }
 .comparison [data-ingredient='milk'] { background: var(--milk); }
 .comparison [data-ingredient='foam'] { background: var(--foam); }
 

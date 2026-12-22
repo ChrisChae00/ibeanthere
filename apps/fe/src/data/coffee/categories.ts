@@ -41,12 +41,12 @@ export const categories: CoffeeCategory[] = [
       en: {
         name: 'Espresso and what goes into it',
         definition:
-          'One concentrated shot, then water or milk in different amounts. Most of a café menu is a variation on this.',
+          'Start with a concentrated espresso shot and see how adding water or milk changes the cup, from an Americano to drinks from macchiato to latte.',
       },
       ko: {
         name: '에스프레소와 그 변주',
         definition:
-          '진한 한 샷에 물이나 우유를 얼마나 더하느냐의 차이입니다. 카페 메뉴 대부분이 여기에 속합니다.',
+          '진한 에스프레소 샷에 물이나 우유를 더하면 잔이 어떻게 달라질까요? 아메리카노부터 마키아토와 라테까지 비교해 보세요.',
       },
     },
     drinkSlugs: [

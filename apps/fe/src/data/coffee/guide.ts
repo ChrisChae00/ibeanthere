@@ -1,27 +1,66 @@
 import type { Locale } from './types';
 import type { SourceId } from './sources';
 
-export type MilkDrink = {
+type Portion = '0' | '1/4' | '1/3' | '1/2' | '3/4' | '1';
+
+export type ComparisonDrink = {
   slug: string;
-  espresso: '1/4' | '1/3';
-  milk: '0' | '1/4' | '1/3' | '1/2' | '3/4';
-  foam: 'none' | 'third' | 'thin';
+  espresso: Portion;
+  water: Portion;
+  milk: Portion;
+  foam: 'none' | 'third' | 'thin' | null;
 };
 
-export const milkDrinks: MilkDrink[] = [
-  { slug: 'macchiato', espresso: '1/4', milk: '0', foam: 'thin' },
-  { slug: 'cortado', espresso: '1/4', milk: '1/4', foam: 'none' },
-  { slug: 'cafe-latte', espresso: '1/4', milk: '1/2', foam: 'thin' },
-  { slug: 'cappuccino', espresso: '1/3', milk: '1/3', foam: 'third' },
-  { slug: 'flat-white', espresso: '1/4', milk: '3/4', foam: 'none' },
-];
-
-export const milkSources: SourceId[] = [
-  'treccani-macchiare',
-  'rae-cafe',
-  'dictcom-cortado',
-  'pdg-flat-white',
-  'iei-espresso',
+export const espressoDrinks: ComparisonDrink[] = [
+  {
+    slug: 'espresso',
+    espresso: '1',
+    water: '0',
+    milk: '0',
+    foam: 'none',
+  },
+  {
+    slug: 'americano',
+    espresso: '1/4',
+    water: '3/4',
+    milk: '0',
+    foam: null,
+  },
+  {
+    slug: 'macchiato',
+    espresso: '1/4',
+    water: '0',
+    milk: '0',
+    foam: 'thin',
+  },
+  {
+    slug: 'cortado',
+    espresso: '1/2',
+    water: '0',
+    milk: '1/2',
+    foam: 'none',
+  },
+  {
+    slug: 'flat-white',
+    espresso: '1/4',
+    water: '0',
+    milk: '3/4',
+    foam: 'none',
+  },
+  {
+    slug: 'cappuccino',
+    espresso: '1/3',
+    water: '0',
+    milk: '1/3',
+    foam: 'third',
+  },
+  {
+    slug: 'cafe-latte',
+    espresso: '1/4',
+    water: '0',
+    milk: '1/2',
+    foam: 'thin',
+  },
 ];
 
 export type DatedEvent = {
