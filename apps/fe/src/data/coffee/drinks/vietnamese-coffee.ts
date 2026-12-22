@@ -15,7 +15,7 @@ const vietnameseCoffee: CoffeeDrink = {
       summary:
         'Vietnamese coffee usually means strong, dark-roasted coffee dripped slowly through a phin — a small metal filter that sits on top of the cup — then mixed with sweetened condensed milk. Over ice it is cà phê sữa đá; black, it is cà phê đen.',
       summarySources: ['barista-mag-vietnam'],
-      line: 'Dark-roasted coffee dripped through a small metal phin filter, usually over condensed milk.',
+      line: 'Dark-roasted, usually robusta, drips slowly through a metal phin into sweetened condensed milk. Pour it over ice for cà phê sữa đá.',
       facts: [
         { label: 'Brewer', value: 'Phin, a small metal drip filter' },
         { label: 'Coffee', value: 'Mostly robusta, usually dark-roasted' },
@@ -58,7 +58,7 @@ const vietnameseCoffee: CoffeeDrink = {
       summary:
         '베트남 커피는 보통 강하게 볶은 진한 커피를 핀(phin), 곧 잔 위에 올리는 작은 금속 필터로 천천히 내려 가당 연유와 섞은 것을 말합니다. 얼음에 부으면 카페 쓰어 다(cà phê sữa đá), 블랙은 카페 덴(cà phê đen)입니다.',
       summarySources: ['barista-mag-vietnam'],
-      line: '강하게 볶은 원두를 작은 금속 필터 핀으로 내려, 대개 연유와 섞는 커피.',
+      line: '대개 강배전 로부스타를 금속 핀 필터로 천천히 내려 가당 연유와 섞습니다. 얼음을 넣으면 카페 쓰어 다(cà phê sữa đá)입니다.',
       facts: [
         { label: '도구', value: '핀, 작은 금속 드립 필터' },
         { label: '원두', value: '주로 로부스타, 대개 강배전' },

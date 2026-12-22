@@ -1,0 +1,264 @@
+.timeline {
+  margin-top: 1.5rem;
+}
+
+.overview {
+  width: min(100%, 17rem);
+  margin: 0.75rem 0 0.75rem auto;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--edge-default);
+  border-radius: 0.75rem;
+  background: var(--surface-raised);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.overviewTrack {
+  position: relative;
+  height: 2px;
+  margin: 0.5rem 0.25rem;
+  background: var(--edge-rule);
+}
+
+.overviewTick,
+.overviewMarker {
+  position: absolute;
+  top: 50%;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.overviewTick {
+  width: 3px;
+  height: 3px;
+  background: var(--ink-secondary);
+}
+
+.overviewMarker {
+  left: var(--timeline-position, 0%);
+  width: 0.625rem;
+  height: 0.625rem;
+  border: 1px solid var(--surface-raised);
+  background: var(--brand);
+}
+
+.overviewRange {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-secondary);
+}
+
+@media (min-width: 58rem) {
+  .overview {
+    position: absolute;
+    top: 2.5rem;
+    right: 0;
+    margin: 0;
+  }
+}
+
+.events {
+  border-bottom: 1px solid var(--edge-rule);
+}
+
+.event {
+  display: grid;
+  gap: 0.25rem 1.5rem;
+  border-top: 1px solid var(--edge-rule);
+  padding-block: 1rem;
+}
+
+.date {
+  color: var(--ink-primary);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 640px) {
+  .event {
+    grid-template-columns: 9rem 1fr;
+  }
+}
+
+[data-animated] .stage {
+  --axis-height: calc(100% - 3.75rem);
+  position: relative;
+  height: 20rem;
+  isolation: isolate;
+}
+
+.stage:focus-visible {
+  outline: 2px solid var(--edge-strong);
+  outline-offset: -2px;
+}
+
+.scroller {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.scroller > div {
+  height: 1px;
+}
+
+.axisWindow {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.axis {
+  position: absolute;
+  top: var(--axis-height);
+  left: 50%;
+  will-change: transform;
+}
+
+.axis::before {
+  content: '';
+  position: absolute;
+  inset-inline: -50vw;
+  top: -3px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--edge-strong);
+}
+
+.marker {
+  position: absolute;
+  top: 0;
+  display: grid;
+  justify-items: center;
+  place-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  transform: translate(-50%, -50%);
+  color: var(--ink-secondary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.marker::before {
+  content: '';
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 2px solid var(--edge-strong);
+  border-radius: 50%;
+  background: var(--surface-page);
+  transition: background-color 160ms ease, scale 160ms ease;
+}
+
+.marker span {
+  position: absolute;
+  top: calc(50% + 0.9rem);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+.marker:nth-child(even) span {
+  top: calc(50% + 2.35rem);
+}
+
+.marker[data-active] {
+  color: var(--ink-primary);
+}
+
+.marker[data-active]::before {
+  content: none;
+}
+
+.markerLogo {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--surface-page);
+  color: var(--brand);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .marker[data-turn] .markerLogo {
+    animation: logo-turn 640ms cubic-bezier(0.32, 0, 0.22, 1) both;
+  }
+}
+
+@keyframes logo-turn {
+  from { rotate: 0turn; }
+  to { rotate: 1turn; }
+}
+
+.marker[data-active]:nth-child(odd) span {
+  top: calc(50% + 1.1rem);
+}
+
+[data-animated] .events {
+  border: 0;
+}
+
+[data-animated] .event {
+  position: absolute;
+  bottom: calc(100% - var(--axis-height) + 1.5rem);
+  left: 50%;
+  width: min(30rem, calc(100% - 1rem));
+  max-height: calc(var(--axis-height) - 2rem);
+  overflow: auto;
+  padding: clamp(0.75rem, 3vw, 1.25rem);
+  border: 1px solid var(--edge-default);
+  border-radius: 1rem;
+  background: var(--surface-raised);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--ink-primary) 10%, transparent);
+  transform: translateX(-50%);
+  grid-template-columns: 1fr;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+[data-animated] .event[data-active] {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.arrow {
+  position: absolute;
+  top: calc(var(--axis-height) - 5.25rem);
+  z-index: 1;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 1px solid var(--edge-default);
+  border-radius: 50%;
+  background: var(--surface-raised);
+  color: var(--ink-primary);
+  cursor: pointer;
+}
+
+.arrow:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.arrow:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.previous {
+  left: max(0px, calc(50% - 21rem));
+}
+
+.next {
+  right: max(0px, calc(50% - 21rem));
+}
+
+@media (max-width: 39rem) {
+  .arrow {
+    top: calc(var(--axis-height) + 0.5rem);
+  }
+}

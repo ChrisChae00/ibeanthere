@@ -15,7 +15,7 @@ const affogato: CoffeeDrink = {
       summary:
         'An affogato is a dessert more than a drink: hot espresso poured over a scoop of ice cream, usually vanilla, and eaten with a spoon as the two melt together. The name is Italian for “drowned.”',
       summarySources: ['etym-affogato'],
-      line: 'A scoop of ice cream with a shot of hot espresso poured over it, eaten as dessert.',
+      line: 'A scoop of ice cream, often vanilla, drowned in a hot espresso shot. Eat it with a spoon as the coffee melts the edges of the ice cream.',
       facts: [
         { label: 'In the cup', value: 'Ice cream and espresso' },
         { label: 'Served', value: 'As a dessert, with a spoon' },
@@ -56,7 +56,7 @@ const affogato: CoffeeDrink = {
       summary:
         '아포가토는 음료라기보다 디저트입니다. 아이스크림 한 스쿱(주로 바닐라) 위에 뜨거운 에스프레소를 붓고, 둘이 녹아 섞이는 동안 숟가락으로 떠먹습니다. 이름은 이탈리아어로 ‘물에 빠진’이라는 뜻입니다.',
       summarySources: ['etym-affogato'],
-      line: '아이스크림 위에 뜨거운 에스프레소 한 샷을 부어 떠먹는 디저트.',
+      line: '보통 바닐라 아이스크림 한 스쿱에 뜨거운 에스프레소 한 샷을 붓습니다. 가장자리가 녹아 커피와 섞이기 시작할 때 숟가락으로 떠먹는 디저트입니다.',
       facts: [
         { label: '재료', value: '아이스크림과 에스프레소' },
         { label: '제공', value: '디저트로, 숟가락과 함께' },

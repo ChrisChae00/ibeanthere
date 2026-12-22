@@ -38,6 +38,11 @@ export const sources = {
     publisher: 'Denver Art Museum',
     url: 'https://www.denverartmuseum.org/en/object/1970.118',
   },
+  'melitta-invention': {
+    title: '1908: An ingenious invention',
+    publisher: 'Melitta Group',
+    url: 'https://www.melitta-group.com/en/unternehmen/unsere-geschichte/1908-0-Eine-geniale-Erfindung',
+  },
   'patent-paolini': {
     title: 'US1797672A: Apparatus for preparing infusions, particularly for preparing coffee',
     publisher: 'Google Patents',
@@ -63,6 +68,11 @@ export const sources = {
     title: 'The Science Behind Syphons',
     publisher: 'Barista Hustle',
     url: 'https://www.baristahustle.com/lesson/im-4-07-the-science-behind-syphons/',
+  },
+  'science-museum-balance-siphon': {
+    title: 'Balance type coffee making machine, probably French, c. 1855',
+    publisher: 'Science Museum Group',
+    url: 'https://collection.sciencemuseumgroup.org.uk/objects/co48802/balance-type-coffee-making-machine-probably-french-c-1855',
   },
   'bialetti-moka': {
     title: 'An idea … with a mustache. Do you know who invented the Moka?',

@@ -46,6 +46,16 @@ const mokaPot: CoffeeDrink = {
             },
           ],
         },
+        {
+          id: 'laundry-boiler',
+          heading: 'What a laundry boiler had to do with coffee',
+          body: [
+            {
+              text: 'Bialetti traces the Moka Express to an old laundry boiler. A central tube carried hot water up and over the clothes. The moka pot puts an upward flow to work brewing coffee.',
+              sources: ['bialetti-moka'],
+            },
+          ],
+        },
       ],
     },
     ko: {
@@ -84,6 +94,16 @@ const mokaPot: CoffeeDrink = {
           body: [
             {
               text: '알폰소 비알레티가 1933년 피에몬테 크루시날로의 알루미늄 공방에서 첫 모카 익스프레스를 만들었습니다. 비알레티사의 설명에 따르면, 가운데 굴뚝으로 끓는 물을 올려 빨래 위로 쏟아지게 하던 세탁용 솥 ‘레시뵈즈’를 아내가 쓰는 모습에서 착안했고, 2차 세계대전 중에는 생산이 멈췄으며, 팔각형 모양은 그 뒤로 거의 바뀌지 않았습니다.',
+              sources: ['bialetti-moka'],
+            },
+          ],
+        },
+        {
+          id: 'laundry-boiler',
+          heading: '빨래 삶는 솥에서 얻은 아이디어',
+          body: [
+            {
+              text: '비알레티에 따르면 모카 익스프레스의 아이디어는 옛 세탁용 솥에서 나왔습니다. 솥 가운데 관을 타고 올라온 뜨거운 물이 빨래 위로 쏟아지는 구조였습니다. 모카포트에서는 위로 올라오는 물이 원두를 통과합니다.',
               sources: ['bialetti-moka'],
             },
           ],

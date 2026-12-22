@@ -1,64 +1,71 @@
 import type { Locale } from './types';
 import type { SourceId } from './sources';
 
-/*
-  The two pieces of the guide page that belong to no single drink: the milk table and
-  the list of dates. Both carry their sources, the same way a drink's paragraphs do.
-*/
+type Portion = '0' | '1/4' | '1/3' | '1/2' | '3/4' | '1';
 
-export type MilkRow = {
+export type ComparisonDrink = {
   slug: string;
-  content: Record<Locale, { milk: string; foam: string }>;
+  espresso: Portion;
+  water: Portion;
+  milk: Portion;
+  foam: 'none' | 'third' | 'thin' | null;
 };
 
-/** Least milk to most. Recipes vary by café; these are the definitions the sources give. */
-export const milkRows: MilkRow[] = [
+export const espressoDrinks: ComparisonDrink[] = [
+  {
+    slug: 'espresso',
+    espresso: '1',
+    water: '0',
+    milk: '0',
+    foam: 'none',
+  },
+  {
+    slug: 'americano',
+    espresso: '1/4',
+    water: '3/4',
+    milk: '0',
+    foam: null,
+  },
   {
     slug: 'macchiato',
-    content: {
-      en: { milk: 'A spot of milk or foam', foam: 'Only the spot itself' },
-      ko: { milk: '우유나 거품 한 점', foam: '얹은 한 점이 전부' },
-    },
+    espresso: '1/4',
+    water: '0',
+    milk: '0',
+    foam: 'thin',
   },
   {
     slug: 'cortado',
-    content: {
-      en: { milk: 'Very little, up to about as much as the espresso', foam: 'Not part of the definition' },
-      ko: { milk: '아주 조금에서 에스프레소와 비슷한 양까지', foam: '정의에 없음' },
-    },
+    espresso: '1/2',
+    water: '0',
+    milk: '1/2',
+    foam: 'none',
   },
   {
     slug: 'flat-white',
-    content: {
-      en: { milk: 'About two-thirds of a small cup', foam: 'Thin, about 0.5 cm' },
-      ko: { milk: '작은 잔의 3분의 2쯤', foam: '얇게, 약 0.5cm' },
-    },
+    espresso: '1/4',
+    water: '0',
+    milk: '3/4',
+    foam: 'none',
   },
   {
     slug: 'cappuccino',
-    content: {
-      en: { milk: '100 ml to 25 ml of espresso, in the Italian certified recipe', foam: 'Thick, at least 1 cm' },
-      ko: { milk: '이탈리아 인증 기준 에스프레소 25ml에 100ml', foam: '두껍게, 1cm 이상' },
-    },
+    espresso: '1/3',
+    water: '0',
+    milk: '1/3',
+    foam: 'third',
   },
   {
     slug: 'cafe-latte',
-    content: {
-      en: { milk: 'The most of any of these', foam: 'A thin layer' },
-      ko: { milk: '이 가운데 가장 많음', foam: '얇게' },
-    },
+    espresso: '1/4',
+    water: '0',
+    milk: '1/2',
+    foam: 'thin',
   },
 ];
 
-export const milkSources: SourceId[] = [
-  'treccani-macchiare',
-  'rae-cafe',
-  'dictcom-cortado',
-  'pdg-flat-white',
-  'iei-espresso',
-];
-
 export type DatedEvent = {
+  /** Position on the timeline. Approximate dates use the start or midpoint on the label. */
+  timelineYear: number;
   /** Shown as written: a year, a decade, or a range. */
   when: Record<Locale, string>;
   slug: string;
@@ -72,6 +79,7 @@ export type DatedEvent = {
 */
 export const datedEvents: DatedEvent[] = [
   {
+    timelineYear: 1550,
     when: { en: '1550s', ko: '1550년대' },
     slug: 'turkish-coffee',
     text: {
@@ -81,6 +89,7 @@ export const datedEvents: DatedEvent[] = [
     sources: ['tdv-kahvehane'],
   },
   {
+    timelineYear: 1826,
     when: { en: '1826', ko: '1826' },
     slug: 'siphon',
     text: {
@@ -90,6 +99,7 @@ export const datedEvents: DatedEvent[] = [
     sources: ['bh-syphon-history'],
   },
   {
+    timelineYear: 1884,
     when: { en: '1884', ko: '1884' },
     slug: 'espresso',
     text: {
@@ -99,6 +109,7 @@ export const datedEvents: DatedEvent[] = [
     sources: ['smithsonian-espresso'],
   },
   {
+    timelineYear: 1906,
     when: { en: '1906', ko: '1906' },
     slug: 'espresso',
     text: {
@@ -108,6 +119,7 @@ export const datedEvents: DatedEvent[] = [
     sources: ['smithsonian-espresso'],
   },
   {
+    timelineYear: 1908,
     when: { en: '1908', ko: '1908' },
     slug: 'pour-over',
     text: {
@@ -117,6 +129,7 @@ export const datedEvents: DatedEvent[] = [
     sources: ['dpma-melitta'],
   },
   {
+    timelineYear: 1928,
     when: { en: '1928', ko: '1928' },
     slug: 'french-press',
     text: {
@@ -126,6 +139,7 @@ export const datedEvents: DatedEvent[] = [
     sources: ['patent-paolini'],
   },
   {
+    timelineYear: 1933,
     when: { en: '1933', ko: '1933' },
     slug: 'moka-pot',
     text: {
@@ -135,6 +149,7 @@ export const datedEvents: DatedEvent[] = [
     sources: ['bialetti-moka'],
   },
   {
+    timelineYear: 1941,
     when: { en: '1941', ko: '1941' },
     slug: 'pour-over',
     text: {
@@ -144,6 +159,7 @@ export const datedEvents: DatedEvent[] = [
     sources: ['denver-chemex'],
   },
   {
+    timelineYear: 1943,
     when: { en: '1943', ko: '1943' },
     slug: 'irish-coffee',
     text: {
@@ -153,6 +169,7 @@ export const datedEvents: DatedEvent[] = [
     sources: ['epic-irish'],
   },
   {
+    timelineYear: 1945,
     when: { en: 'After 1945', ko: '1945년 이후' },
     slug: 'espresso',
     text: {
@@ -162,6 +179,7 @@ export const datedEvents: DatedEvent[] = [
     sources: ['smithsonian-espresso'],
   },
   {
+    timelineYear: 1952,
     when: { en: '1952', ko: '1952' },
     slug: 'irish-coffee',
     text: {
@@ -171,6 +189,7 @@ export const datedEvents: DatedEvent[] = [
     sources: ['epic-irish', 'kqed-irish'],
   },
   {
+    timelineYear: 1985,
     when: { en: 'Mid-1980s', ko: '1980년대 중반' },
     slug: 'flat-white',
     text: {
@@ -180,6 +199,7 @@ export const datedEvents: DatedEvent[] = [
     sources: ['pdg-flat-white'],
   },
   {
+    timelineYear: 1996,
     when: { en: '1996', ko: '1996' },
     slug: 'macchiato',
     text: {
@@ -189,6 +209,7 @@ export const datedEvents: DatedEvent[] = [
     sources: ['sprudge-caramel'],
   },
   {
+    timelineYear: 2005,
     when: { en: '2005', ko: '2005' },
     slug: 'aeropress',
     text: {
@@ -198,6 +219,7 @@ export const datedEvents: DatedEvent[] = [
     sources: ['aeropress-about'],
   },
   {
+    timelineYear: 2011,
     when: { en: '2011–13', ko: '2011~13' },
     slug: 'cold-brew',
     text: {
@@ -207,6 +229,7 @@ export const datedEvents: DatedEvent[] = [
     sources: ['cnbc-nitro'],
   },
   {
+    timelineYear: 2013,
     when: { en: '2013', ko: '2013' },
     slug: 'turkish-coffee',
     text: {
@@ -216,6 +239,7 @@ export const datedEvents: DatedEvent[] = [
     sources: ['unesco-turkish'],
   },
   {
+    timelineYear: 2020,
     when: { en: '2020', ko: '2020' },
     slug: 'dalgona',
     text: {

@@ -45,6 +45,16 @@ const siphon: CoffeeDrink = {
             },
           ],
         },
+        {
+          id: 'balance-brewer',
+          heading: 'A coffee brewer that looks like a scale',
+          body: [
+            {
+              text: 'The Science Museum Group holds a balance siphon from around 1855. A porcelain boiler and a glass coffee vessel sit on opposite sides of a brass pillar, giving the brewer the look of a small scale.',
+              sources: ['science-museum-balance-siphon'],
+            },
+          ],
+        },
       ],
     },
     ko: {
@@ -83,6 +93,16 @@ const siphon: CoffeeDrink = {
             },
             {
               text: '1830~40년대 베를린과 리옹의 다른 발명가를 드는 자료도 있지만, 해당 특허를 직접 확인하지 못해 여기에는 적지 않았습니다.',
+            },
+          ],
+        },
+        {
+          id: 'balance-brewer',
+          heading: '저울처럼 생긴 사이폰',
+          body: [
+            {
+              text: '영국 과학박물관 그룹에는 1855년경의 저울형 사이폰이 있습니다. 황동 기둥 양쪽에 도자기 보일러와 커피를 받는 유리 용기가 달려 있어 작은 저울처럼 보입니다.',
+              sources: ['science-museum-balance-siphon'],
             },
           ],
         },

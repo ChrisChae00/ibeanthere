@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
+import Link from 'next/link';
 import type { CoffeeDrink, Locale } from '@/data/coffee/types';
 import { getSource, type SourceId } from '@/data/coffee/sources';
 
@@ -26,13 +26,13 @@ export function SourceNote({
 }: {
   ids?: SourceId[];
   /** Already chosen for the count: "Source" or "Sources". */
-  label: string;
+  label?: string;
   className?: string;
 }) {
   if (!ids?.length) return null;
   return (
     <p className={`${className} text-xs leading-relaxed text-ink-secondary`}>
-      <span className="font-semibold">{label}:</span>{' '}
+      {label && <><span className="font-semibold">{label}:</span>{' '}</>}
       {ids.map((id, i) => {
         const source = getSource(id);
         return (
@@ -50,10 +50,7 @@ export function SourceNote({
   );
 }
 
-/*
-  One row per drink: its name and its one-line answer, divided by rules rather than
-  boxed in cards. The whole row is the link, so the target is the full width.
-*/
+/** One row per drink; the whole row links to its explanation. */
 export function DrinkList({ drinks, locale }: { drinks: CoffeeDrink[]; locale: string }) {
   const loc = locale as Locale;
   return (

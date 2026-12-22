@@ -15,7 +15,7 @@ const dalgona: CoffeeDrink = {
       summary:
         'Dalgona coffee is instant coffee, sugar and a little hot water whipped until thick and pale, then spooned over milk, usually cold. It is named after dalgona, a Korean honeycomb toffee that the sweet foam is said to recall, and it spread worldwide in early 2020.',
       summarySources: ['sprudge-dalgona'],
-      line: 'Instant coffee, sugar and hot water whipped into a thick foam and spooned over milk.',
+      line: 'Instant coffee, sugar and a little hot water are whipped into thick, caramel-coloured foam, then spooned over cold milk. The topping recalls Korean dalgona candy.',
       facts: [
         { label: 'In the cup', value: 'Instant coffee, sugar, hot water, milk' },
         { label: 'Method', value: 'Whipped by hand or with a mixer' },
@@ -48,7 +48,7 @@ const dalgona: CoffeeDrink = {
       summary:
         '달고나 커피는 인스턴트커피와 설탕, 뜨거운 물 조금을 연한 갈색이 되도록 되직하게 저은 뒤, 대개 차가운 우유 위에 떠 올린 음료입니다. 단 거품이 설탕 과자 달고나를 떠올리게 해서 붙은 이름이고, 2020년 초 전 세계로 퍼졌습니다.',
       summarySources: ['sprudge-dalgona'],
-      line: '인스턴트커피와 설탕, 뜨거운 물을 저어 만든 거품을 우유 위에 올린 음료.',
+      line: '인스턴트커피와 설탕, 뜨거운 물을 되직한 갈색 거품이 될 때까지 저어 차가운 우유 위에 올립니다. 거품 모양이 한국의 달고나를 떠올리게 합니다.',
       facts: [
         { label: '재료', value: '인스턴트커피, 설탕, 뜨거운 물, 우유' },
         { label: '방법', value: '손이나 믹서로 저어 거품 내기' },
