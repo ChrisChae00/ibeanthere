@@ -15,7 +15,7 @@ const einspanner: CoffeeDrink = {
       summary:
         'An Einspänner is a Viennese coffee-house drink: espresso lengthened with hot water under a generous layer of whipped cream. Its Italian relative, espresso con panna, is a plain espresso with whipped cream on top.',
       summarySources: ['austria-coffeehouse'],
-      line: 'Espresso and hot water under a thick cap of whipped cream, from Vienna’s coffee houses.',
+      line: 'Viennese espresso lengthened with hot water, then capped with a thick layer of whipped cream. Sip the coffee through the cool cream; it is not stirred in.',
       facts: [
         { label: 'In the cup', value: 'Espresso, hot water, whipped cream' },
         { label: 'Name', value: 'German for a one-horse carriage' },
@@ -66,7 +66,7 @@ const einspanner: CoffeeDrink = {
       summary:
         '아인슈페너는 빈 커피하우스의 음료로, 에스프레소에 뜨거운 물을 더하고 그 위에 휘핑크림을 넉넉히 올립니다. 이탈리아의 비슷한 음료인 에스프레소 콘 파나는 물 없이 에스프레소 위에 휘핑크림만 올립니다.',
       summarySources: ['austria-coffeehouse'],
-      line: '에스프레소와 뜨거운 물 위에 휘핑크림을 두껍게 올린 빈 커피하우스의 음료.',
+      line: '에스프레소에 뜨거운 물을 더해 길게 만든 뒤 휘핑크림을 두껍게 올립니다. 크림을 섞지 않고 그 아래 커피를 마시는 빈의 음료입니다.',
       facts: [
         { label: '재료', value: '에스프레소, 뜨거운 물, 휘핑크림' },
         { label: '이름', value: '독일어로 ‘말 한 필이 끄는 마차’' },

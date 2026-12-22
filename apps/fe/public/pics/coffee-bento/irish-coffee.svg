@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="400" viewBox="0 0 480 400" fill="none">
+  <defs>
+    <linearGradient id="glass" x1="150" y1="106" x2="326" y2="355" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff" stop-opacity=".38"/>
+      <stop offset="1" stop-color="#b8c9c1" stop-opacity=".14"/>
+    </linearGradient>
+    <linearGradient id="coffee" x1="183" y1="190" x2="274" y2="298" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#87502d"/>
+      <stop offset=".35" stop-color="#59321d"/>
+      <stop offset="1" stop-color="#281811"/>
+    </linearGradient>
+    <linearGradient id="cream" x1="201" y1="112" x2="264" y2="190" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fffdf6"/>
+      <stop offset="1" stop-color="#e6d9c0"/>
+    </linearGradient>
+    <filter id="soft-shadow" x="128" y="347" width="224" height="36" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+  </defs>
+  <ellipse cx="240" cy="363" fill="#38231b" fill-opacity=".14" filter="url(#soft-shadow)" rx="96" ry="8"/>
+  <path d="M145 123c0-7 43-13 95-13s95 6 95 13l-18 162c-3 25-31 40-77 43-46-3-74-18-77-43l-18-162Z" fill="url(#glass)" stroke="#d7e1dc" stroke-width="4"/>
+  <path d="M160 196c25-9 135-9 160 0l-13 87c-3 17-26 29-67 32-41-3-64-15-67-32l-13-87Z" fill="url(#coffee)"/>
+  <ellipse cx="240" cy="195" fill="#a66c3f" rx="80" ry="12"/>
+  <path d="M157 124c0-8 37-14 83-14s83 6 83 14-37 14-83 14-83-6-83-14Z" fill="#f8efdc" stroke="#e5d8c0" stroke-width="3"/>
+  <path d="M163 126c8-16 22-22 38-19 9-16 27-20 42-9 17-12 37-5 42 13 15 4 22 18 16 32-22 16-119 17-143 0-5-5-3-12 5-17Z" fill="url(#cream)" stroke="#e3d6c0" stroke-width="3"/>
+  <path d="M166 151c37 12 111 12 148 0" stroke="#fff" stroke-opacity=".65" stroke-linecap="round" stroke-width="4"/>
+  <path d="m160 137 15 142M320 137l-15 142" stroke="#fff" stroke-linecap="round" stroke-opacity=".64" stroke-width="5"/>
+  <path d="M216 328v18m48-18v18m-67 5c0-5 19-9 43-9s43 4 43 9-19 9-43 9-43-4-43-9Z" stroke="#d7e1dc" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>
+</svg>

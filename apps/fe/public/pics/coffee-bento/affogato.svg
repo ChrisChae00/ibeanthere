@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="400" viewBox="0 0 480 400" fill="none">
+  <defs>
+    <linearGradient id="glass" x1="140" y1="210" x2="340" y2="340" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#b6c8c0" stop-opacity=".16"/>
+    </linearGradient>
+    <linearGradient id="espresso" x1="190" y1="240" x2="275" y2="324" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#75452d"/>
+      <stop offset=".48" stop-color="#42251b"/>
+      <stop offset="1" stop-color="#261611"/>
+    </linearGradient>
+    <radialGradient id="gelato" cx="0" cy="0" r="1" gradientTransform="matrix(101 98 -97 100 204 130)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff9e9"/>
+      <stop offset=".72" stop-color="#eee0c2"/>
+      <stop offset="1" stop-color="#cdb58e"/>
+    </radialGradient>
+    <filter id="soft-shadow" x="112" y="338" width="256" height="38" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+  </defs>
+  <ellipse cx="240" cy="354" fill="#38231b" fill-opacity=".15" filter="url(#soft-shadow)" rx="112" ry="9"/>
+  <path d="M132 211c0 65 34 119 108 129 74-10 108-64 108-129H132Z" fill="url(#glass)" stroke="#d7e1dc" stroke-width="4"/>
+  <path d="M148 253c29-11 155-11 184 0l-10 48c-9 22-38 31-82 35-44-4-73-13-82-35l-10-48Z" fill="url(#espresso)"/>
+  <ellipse cx="240" cy="251" fill="#9c6845" rx="92" ry="13"/>
+  <path d="M157 211c0-9 37-16 83-16s83 7 83 16-37 16-83 16-83-7-83-16Z" fill="#f3e7d0" stroke="#d9c8a9" stroke-width="3"/>
+  <path d="M160 199c-12-8-15-23-8-35-6-15 3-31 20-35 3-20 23-31 41-24 13-16 38-17 52-1 20-3 37 12 35 32 17 9 21 29 8 43 2 14-7 27-22 31-28 11-95 11-123 0-5-2-8-6-3-11Z" fill="url(#gelato)" stroke="#d5c49f" stroke-width="3"/>
+  <path d="M236 105c16 10 21 24 11 38-8 12-6 21 7 29 11 7 13 18 7 31" stroke="#9b5b36" stroke-linecap="round" stroke-width="8"/>
+  <path d="M261 213c-5 9-2 17 8 20 9 3 12 10 8 18" stroke="#8c4c2c" stroke-linecap="round" stroke-width="6"/>
+  <path d="M145 218c0 53 24 100 55 112M335 218c0 53-24 100-55 112" stroke="#fff" stroke-opacity=".62" stroke-linecap="round" stroke-width="5"/>
+</svg>

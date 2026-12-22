@@ -13,7 +13,7 @@ const irishCoffee: CoffeeDrink = {
         'Irish coffee is hot sweetened coffee with Irish whiskey under a layer of cream. The Foynes airport story, the competing Dublin claim, and how the Buena Vista brought it to the US in 1952.',
       summary:
         'Irish coffee is hot, sweetened coffee with Irish whiskey, under a layer of cream that floats on top instead of being stirred in, so the hot coffee is drunk through the cold cream. It is usually served in a stemmed glass, and it contains alcohol.',
-      line: 'Hot coffee with Irish whiskey and sugar, under a floating layer of cream.',
+      line: 'Hot sweetened coffee with Irish whiskey, finished with a cool layer of lightly whipped cream. Drink the coffee through the cream rather than stirring it in.',
       facts: [
         { label: 'In the cup', value: 'Coffee, Irish whiskey, sugar, cream' },
         { label: 'Served', value: 'Hot, in a stemmed glass' },
@@ -53,7 +53,7 @@ const irishCoffee: CoffeeDrink = {
         '아이리시 커피는 설탕을 넣은 뜨거운 커피에 아이리시 위스키를 더하고 크림을 띄운 음료입니다. 포인스 공항 이야기, 더블린 기원설, 1952년 부에나 비스타를 통한 미국 전파를 정리했습니다.',
       summary:
         '아이리시 커피는 설탕을 넣은 뜨거운 커피에 아이리시 위스키를 더하고, 젓지 않고 위에 크림층을 띄운 음료입니다. 차가운 크림을 지나 뜨거운 커피를 마시게 됩니다. 보통 굽 달린 유리잔에 내고, 알코올이 들어 있습니다.',
-      line: '설탕을 넣은 뜨거운 커피에 아이리시 위스키를 더하고 크림을 띄운 음료.',
+      line: '설탕을 넣은 뜨거운 커피에 아이리시 위스키를 더하고 차가운 크림을 위에 띄웁니다. 젓지 않고 크림 아래로 커피를 마십니다.',
       facts: [
         { label: '재료', value: '커피, 아이리시 위스키, 설탕, 크림' },
         { label: '제공', value: '뜨겁게, 굽 달린 유리잔에' },
